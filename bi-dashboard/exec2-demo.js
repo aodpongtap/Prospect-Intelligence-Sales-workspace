@@ -77,16 +77,20 @@
         '<span class="tr"><i style="width:' + Math.max(2, x.v / max * 100).toFixed(1) + '%;background:' + (opts.color || 'linear-gradient(90deg,#38BDF8,#2563EB)') + '"></i></span>' +
         '<span class="vl">' + fmt(x.v) + '<em>' + (x.v / tot * 100).toFixed(0) + '%</em></span></div>').join('') + '</div>';
   };
-  const duo = items => {
+  const duo = (items, opt) => {
+    opt = opt || {};
     if (!items.length) return '<div class="empty">ไม่มีข้อมูล</div>';
     const max = Math.max.apply(null, items.map(x => Math.max(x.a, x.b))) || 1;
-    return '<div class="duo"><div class="hd"><span>#</span><span>ชื่อ</span><span>จอง</span><span>ปิดจริง</span><span>รวมปิด</span></div>' +
+    const h1 = opt.h1 || 'จอง', h2 = opt.h2 || 'ปิดจริง', hv = opt.hv || 'รวมปิด';
+    const c1 = opt.c1 || 'bk', c2 = opt.c2 || 'cl';
+    const val = opt.val || (x => x.b);
+    return '<div class="duo"><div class="hd"><span>#</span><span>ชื่อ</span><span>' + h1 + '</span><span>' + h2 + '</span><span>' + hv + '</span></div>' +
       items.map((x, i) =>
         '<div class="r"><span class="no">' + (i + 1) + '</span>' +
           '<span class="nm" title="' + esc(x.label) + '">' + esc(x.label) + '</span>' +
-          '<span class="tr bk"><i style="width:' + Math.max(2, x.a / max * 100).toFixed(1) + '%"></i></span>' +
-          '<span class="tr cl"><i style="width:' + Math.max(2, x.b / max * 100).toFixed(1) + '%"></i></span>' +
-          '<span class="vl">' + big(x.b) + '</span></div>').join('') + '</div>';
+          '<span class="tr ' + c1 + '"><i style="width:' + Math.max(2, x.a / max * 100).toFixed(1) + '%"></i></span>' +
+          '<span class="tr ' + c2 + '"><i style="width:' + Math.max(2, x.b / max * 100).toFixed(1) + '%"></i></span>' +
+          '<span class="vl">' + big(val(x)) + '</span></div>').join('') + '</div>';
   };
   const table = (head, rows) => '<table><thead><tr>' + head.map((h, i) => '<th' + (i ? ' class="num"' : '') + '>' + h + '</th>').join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table>';
 
@@ -194,9 +198,15 @@
 
     /* TEAM */
     const spm = new Map();
-    rows.forEach(r => { const k = cleanSp(r.sp); const o = spm.get(k) || { a: 0, b: 0 }; if (r.src === 'LB') o.a += r.a; else o.b += r.a; spm.set(k, o); });
+    cl.forEach(r => { const k = cleanSp(r.sp); const o = spm.get(k) || { a: 0, b: 0 }; if (r.src === 'Oracle') o.a += r.a; else o.b += r.a; spm.set(k, o); });
     const spTop = [...spm.entries()].map(e => ({ label: e[0], a: e[1].a, b: e[1].b })).sort((a, b) => (b.a + b.b) - (a.a + a.b)).slice(0, 12);
-    el('cSales').innerHTML = duo(spTop);
+    el('cSales').innerHTML = duo(spTop, { h1: 'Oracle', h2: 'DB1', hv: 'ปิดรวม', c1: 'ora', c2: 'cl', val: x => x.a + x.b });
+
+    const tm = new Map();
+    lb.forEach(r => { const k = r.dv || '(ไม่ระบุ)'; tm.set(k, (tm.get(k) || 0) + r.a); });
+    const tTop = [...tm.entries()].map(e => ({ label: e[0], v: e[1] })).sort((a, b) => b.v - a.v).slice(0, 12);
+    el('teamN').textContent = 'รวม ' + big(vLB);
+    el('cTeam').innerHTML = rank(tTop, big, { color: 'linear-gradient(90deg,#38BDF8,#2563EB)' });
 
     /* AREA */
     const am = new Map();
