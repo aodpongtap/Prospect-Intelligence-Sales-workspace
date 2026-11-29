@@ -79,13 +79,14 @@
     const diff = vCL - vLB;
     const custs = new Set(rows.map(r => r.cu)).size;
 
-    /* เดือนที่มีข้อมูลปิดจริง (Oracle/DB1) — ใช้คำนวณอัตราปิดอย่างเป็นธรรม */
-    const clMonths = new Set(cl.map(r => r.m));
-    const lbReady = lb.filter(r => clMonths.has(r.m));
-    const vLBready = sum(lbReady), vCLready = sum(cl.filter(r => r.m >= fromM && r.m <= toM));
+    /* เดือนที่ “ปิดยอดแล้ว” = เดือนที่มีข้อมูล Oracle (แหล่งใบกำกับจริง) */
+    const oraMonths = new Set(rows.filter(r => r.src === 'Oracle').map(r => r.m));
+    const lbReady = lb.filter(r => oraMonths.has(r.m));
+    const vLBready = sum(lbReady);
+    const vCLready = sum(cl.filter(r => oraMonths.has(r.m)));
     const conv = vLBready ? (vCLready / vLBready * 100) : 0;
-    const readyN = [...clMonths].filter(m => m >= fromM && m <= toM).length;
     const totalN = months.filter(m => m >= fromM && m <= toM).length;
+    const readyN = [...oraMonths].filter(m => m >= fromM && m <= toM).length;
 
     el('hero').innerHTML = [
       { l: 'ยอดจอง (ListBooking)', v: big(vLB), s: num(lb.length) + ' ใบ · SO', c: '#1D6FFF',
@@ -111,7 +112,7 @@
             '<div class="b lb" style="height:' + Math.max(2, Math.round(x.lb / mx * 150)) + 'px"></div>' +
             '<div class="b cl" style="height:' + Math.max(2, Math.round(x.cl / mx * 150)) + 'px"></div>' +
           '</div>' +
-          '<div class="pct">' + (x.cl ? (x.cl / x.lb * 100).toFixed(0) + '%' : '<span style="color:#B42318">รอปิด</span>') + '</div>' +
+          '<div class="pct">' + (!oraMonths.has(x.m) ? '<span style="color:#B42318">รอปิด</span>' : (x.lb ? (x.cl / x.lb * 100).toFixed(0) + '%' : '–')) + '</div>' +
           '<div class="lab">' + shortM(x.m) + '</div>' +
         '</div>').join('') + '</div>' +
       '<div class="lgd"><span><i style="background:#1D6FFF"></i>จอง (ListBooking)</span>' +
@@ -137,7 +138,7 @@
     /* ---- ตารางตามเดือน ---- */
     const rowsTbl = list.slice().reverse().map(x => {
       const dv = x.cl - x.lb;
-      const ready = !!x.cl;
+      const ready = oraMonths.has(x.m);
       const pc = ready && x.lb ? (x.cl / x.lb * 100).toFixed(0) + '%' : '<span style="color:#B42318">รอปิดยอด</span>';
       return '<tr' + (ready ? '' : ' style="opacity:.72"') + '><td>' + mLabel(x.m) + '</td>' +
         '<td class="num">' + num((lb.filter(r => r.m === x.m)).length) + '</td>' +
