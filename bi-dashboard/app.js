@@ -397,12 +397,13 @@
     if (!data || !data.length) return empty();
     const max = Math.max.apply(null, data.map(d => d.value)) || 1;
     const lineArr = o.line && o.line.length === data.length ? o.line : null;
-    const lineMax = lineArr ? (Math.max.apply(null, lineArr) || 1) : 1;
+    /* ใช้สเกลเดียวกันทั้งแท่งและเส้น เพื่อให้เทียบความสูงกันได้จริง */
+    const sharedMax = Math.max(max, lineArr ? (Math.max.apply(null, lineArr) || 0) : 0) || 1;
     const showVal = true;               /* แสดงตัวเลขบนแท่งทุกแท่ง */
     const dense = data.length > 18;
     let h = '<div class="cols-wrap"><div class="cols">';
     data.forEach((d, i) => {
-      const p = Math.max(1.5, Math.min(88, d.value / max * 88));
+      const p = Math.max(1.5, Math.min(88, d.value / sharedMax * 88));
       const inside = p >= 12;            /* แท่งสูงพอ -> ใส่เลขในแท่ง */
       const xv = d.xv != null ? String(d.xv) : String(d.label);
       const sel = xfHas(o.field, xv);
@@ -419,13 +420,13 @@
     h += '</div>';
     if (lineArr) {
       const n = data.length;
-      const pts = lineArr.map((v, i) => ((i + 0.5) / n * 100).toFixed(2) + ',' + (100 - (v / lineMax) * 100).toFixed(2)).join(' ');
+      const pts = lineArr.map((v, i) => ((i + 0.5) / n * 100).toFixed(2) + ',' + (100 - (v / sharedMax) * 88).toFixed(2)).join(' ');
       h += '<div class="cols-line"><svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
         '<polyline points="' + pts + '" fill="none" stroke="#E5484D" stroke-width="2" ' +
         'vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg>';
       lineArr.forEach((v, i) => {
         const lx = ((i + 0.5) / n * 100).toFixed(2);
-        const ly = (100 - (v / lineMax) * 100).toFixed(2);
+        const ly = (100 - (v / sharedMax) * 88).toFixed(2);
         h += '<i class="pt" style="left:' + lx + '%;top:' + ly + '%"></i>';
         if (v > 0) h += '<b class="pt-v" style="left:' + lx + '%;top:' + ly + '%">' + num(v) + '</b>';
       });
@@ -434,7 +435,8 @@
     h += '</div>';
     if (lineArr) {
       h += '<div class="chart-legend"><span><i class="sw" style="background:linear-gradient(180deg,#4F9DFF,#118DFF)"></i>' +
-        esc(o.barLabel || 'จำนวน SO') + '</span><span><i class="sw line"></i>' + esc(o.lineLabel || 'การติดตั้ง') + '</span></div>';
+        esc(o.barLabel || 'จำนวน SO') + '</span><span><i class="sw line"></i>' + esc(o.lineLabel || 'การติดตั้ง') +
+        '</span><em style="font-style:normal;color:#98A2B3">สเกลเดียวกัน</em></div>';
     }
     return h;
   }
