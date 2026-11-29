@@ -213,7 +213,7 @@
       '<span class="vl">' + big(s.v) + '<em>' + num(s.n) + ' รายการ</em></span></div>').join('') + '</div>' +
       '<div style="font-size:11px;color:#64708A;margin-top:10px;line-height:1.7">เกณฑ์คัด: ' + esc(META.rule || '-') + '<br>รวบรวมจาก ' + num(META.rows || ROWS.length) + ' รายการหยอดเหรียญ</div>';
 
-    el('note').innerHTML = '<b>DEMO · Command Center</b> — ออกแบบใหม่แยกจากหน้า BI เดิม · ข้อมูล: ' + esc((META.files || []).join(' + ')) +
+    el('note').innerHTML = '<b>DEMO · Nova</b> — ออกแบบใหม่แยกจากหน้า BI เดิม · ข้อมูล: ' + esc((META.files || []).join(' + ')) +
       ' · อัตราปิด/MoM คำนวณเฉพาะเดือนที่มีข้อมูลปิดยอดแล้ว (Oracle)';
   }
 
