@@ -3416,6 +3416,8 @@
       + '.sr-follow .sr-s2{white-space:normal;word-break:break-word}'
       + '.sr-follow .sr-drref{white-space:nowrap}'
       /* มือถือ: ตาราง “รายการดีลลูกค้า” (13 คอลัมน์) → การ์ดแนวตั้ง อ่านจบในจอ */
+      /* มือถือ: กันหน้าเว็บเลื่อนซ้าย-ขวาทั้งหน้า ถ้ามีอะไรล้นออกนอกจอ */
+      + '.sr{overflow-x:clip;max-width:100%}'
       + '.sr-deals-wrap{overflow:visible}'
       + '.sr-deals{display:block;white-space:normal}'
       + '.sr-deals thead{display:none}'
