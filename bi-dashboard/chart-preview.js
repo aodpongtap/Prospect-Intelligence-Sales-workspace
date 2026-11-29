@@ -34,7 +34,16 @@
     };
   }
 
-  const ticks = (max, n) => { const step = Math.max(1, Math.ceil(max / n)); const out = []; for (let v = 0; v <= max; v += step) out.push(v); return out; };
+  const ticks = (max, n) => {
+    if (!max) return [0];
+    const raw = max / n;
+    const pow = Math.pow(10, Math.floor(Math.log10(raw) || 0));
+    const step = ([1, 2, 2.5, 5, 10].map(m => m * pow).find(s => s >= raw)) || pow * 10;
+    const out = [];
+    for (let v = 0; v <= max + 1e-9; v += step) out.push(Math.round(v));
+    if (out[out.length - 1] < max) out.push(max);
+    return out;
+  };
 
   /* ---------- แบบ A: แกนคู่ ---------- */
   function renderA(s) {
