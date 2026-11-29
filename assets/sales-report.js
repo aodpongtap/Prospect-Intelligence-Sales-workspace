@@ -1246,23 +1246,25 @@
     if (!rows.length) return '<tr><td colspan="13" class="sr-empty">ไม่พบดีลที่ตรงกับเงื่อนไข</td></tr>';
     return rows.map(function (d, i) {
       var s = st(d.status), p = product(d.product), pay = payment(d.payment), ci = cashInOf(d);
+      var noteTxt = String(d.note == null ? '' : d.note).trim();
+      var noteHtml = noteTxt ? esc(noteTxt.slice(0, 46)) + (noteTxt.length > 46 ? '…' : '') : '<span class="sr-dim">—</span>';
       return '<tr class="sr-row" data-sr-deal="' + esc(d.no) + '">'
-        + '<td class="sr-num sr-dim">' + (i + 1) + '</td>'
-        + '<td><span class="sr-badge ' + s.cls + '">' + d.status + ' · ' + esc(s.label) + '</span></td>'
-        + '<td><div class="sr-nm">' + esc(d.customer) + '</div><div class="sr-s2">' + esc(d.job) + '</div>'
+        + '<td class="sr-num sr-dim sr-didx">' + (i + 1) + '</td>'
+        + '<td class="sr-dstatus"><span class="sr-badge ' + s.cls + '">' + d.status + ' · ' + esc(s.label) + '</span></td>'
+        + '<td class="sr-dcust"><div class="sr-nm">' + esc(d.customer) + '</div><div class="sr-s2">' + esc(d.job) + '</div>'
         + (d.drRef ? '<div class="sr-drref" title="อ้างอิง Daily Report"><i class="fa-solid fa-link"></i> ' + esc(d.drRef) + '</div>' : '') + '</td>'
-        + '<td><div class="sr-nm">' + esc(d.no) + '</div>'
+        + '<td class="sr-dref"><div class="sr-nm">' + esc(d.no) + '</div>'
         + (d.so ? '<div class="sr-s2">' + esc(d.so) + '</div>' : '<div class="sr-s2 sr-dim">ยังไม่มีเลข QT</div>')
         + (d.docNo ? '<div class="sr-s2" style="color:#0E9384;font-family:ui-monospace,Menlo,Consolas,monospace"><i class="fa-solid fa-file-invoice"></i> ' + esc(d.docNo) + '</div>' : '') + '</td>'
-        + '<td class="sr-num">' + shortDate(d.quoteDate) + '</td>'
-        + '<td class="sr-num">' + String(d.month).padStart(2, '0') + '.' + TH_MONTHS[d.month - 1] + ' ' + String(d.year + 543).slice(-2) + '</td>'
-        + '<td><div class="sr-nm">' + esc(aeNameOf(d) || '-') + '</div><div class="sr-s2">' + esc([d.saleId, teamByCode(sale(d.saleId).team).name].filter(Boolean).join(' · ')) + '</div></td>'
-        + '<td><div class="sr-nm">' + esc(keyedByOf(d) || '-') + '</div><div class="sr-s2">' + esc(d.createdAt ? shortDate(String(d.createdAt).slice(0, 10)) : '') + '</div></td>'
-        + '<td><span class="sr-dot" style="background:' + p.color + '"></span>' + esc(p.short) + '</td>'
-        + '<td class="sr-num sr-strong">' + money(d.amount) + '</td>'
-        + '<td>' + esc(pay.name) + '</td>'
-        + '<td class="sr-num">' + (ci ? money(ci) : '<span class="sr-dim">—</span>') + '</td>'
-        + '<td class="sr-note-cell">' + esc(String(d.note).slice(0, 46)) + (String(d.note).length > 46 ? '…' : '') + '</td>'
+        + '<td class="sr-num sr-dqdate" data-lb="สร้าง">' + shortDate(d.quoteDate) + '</td>'
+        + '<td class="sr-num sr-dmonth" data-lb="คาดปิด">' + String(d.month).padStart(2, '0') + '.' + TH_MONTHS[d.month - 1] + ' ' + String(d.year + 543).slice(-2) + '</td>'
+        + '<td class="sr-dae" data-lb="AE"><div class="sr-nm">' + esc(aeNameOf(d) || '-') + '</div><div class="sr-s2">' + esc([d.saleId, teamByCode(sale(d.saleId).team).name].filter(Boolean).join(' · ')) + '</div></td>'
+        + '<td class="sr-dby" data-lb="ผู้บันทึก"><div class="sr-nm">' + esc(keyedByOf(d) || '-') + '</div><div class="sr-s2">' + esc(d.createdAt ? shortDate(String(d.createdAt).slice(0, 10)) : '') + '</div></td>'
+        + '<td class="sr-dprod" data-lb="สินค้า"><span class="sr-dot" style="background:' + p.color + '"></span>' + esc(p.short) + '</td>'
+        + '<td class="sr-num sr-strong sr-damt" data-lb="มูลค่า">' + money(d.amount) + '</td>'
+        + '<td class="sr-dpay" data-lb="ชำระ">' + esc(pay.name) + '</td>'
+        + '<td class="sr-num sr-dcash" data-lb="Cash In">' + (ci ? money(ci) : '<span class="sr-dim">—</span>') + '</td>'
+        + '<td class="sr-note-cell sr-dnote" data-lb="หมายเหตุ">' + noteHtml + '</td>'
         + '</tr>';
     }).join('');
   }
@@ -1314,7 +1316,7 @@
       + '    <div class="sr-s2">คลิกที่แถวเพื่อดูหมายเหตุแบบเต็ม · คลิกหัวคอลัมน์เพื่อเรียงลำดับ</div></div>'
       + '    <div class="sr-search"><i class="fa-solid fa-magnifying-glass"></i>'
       + '      <input id="srSearch" placeholder="ค้นหาชื่อลูกค้า / เลขดีล / เลข QT" value="' + esc(state.q) + '"></div></div>'
-      + '  <div class="sr-tablewrap"><table class="sr-table sr-deals"><thead><tr>'
+      + '  <div class="sr-tablewrap sr-deals-wrap"><table class="sr-table sr-deals"><thead><tr>'
       + th('no', 'เลขดีล', 'sr-num') + th('status', 'สถานะงาน') + th('customer', 'ชื่องาน / ลูกค้า') + th('so', 'เลข QT / อ้างอิง')
       + th('quoteDate', 'วันที่สร้างใบเสนอราคา', 'sr-num') + th('month', 'เดือนที่คาดว่าจะปิด', 'sr-num')
       + th('saleId', 'AE ผู้รับผิดชอบ') + '<th>ผู้บันทึก</th>' + th('product', 'สินค้า') + th('amount', 'มูลค่างานประมาณ', 'sr-num')
@@ -3413,6 +3415,27 @@
       + '.sr-follow .sr-nm{white-space:normal;word-break:break-word;font-size:11.5px}'
       + '.sr-follow .sr-s2{white-space:normal;word-break:break-word}'
       + '.sr-follow .sr-drref{white-space:nowrap}'
+      /* มือถือ: ตาราง “รายการดีลลูกค้า” (13 คอลัมน์) → การ์ดแนวตั้ง อ่านจบในจอ */
+      + '.sr-deals-wrap{overflow:visible}'
+      + '.sr-deals{display:block;white-space:normal}'
+      + '.sr-deals thead{display:none}'
+      + '.sr-deals tbody{display:block}'
+      + '.sr-deals tr.sr-row{display:block;padding:12px 13px;border-bottom:1px solid #F1F5F9}'
+      + '.sr-deals tr.sr-row:last-child{border-bottom:0}'
+      + '.sr-deals td{display:flex;gap:8px;align-items:flex-start;width:auto;padding:2px 0!important;'
+      + 'border:0;min-width:0;font-size:10.5px;white-space:normal;text-align:left}'
+      + '.sr-deals td::before{content:attr(data-lb);flex:0 0 68px;color:#98A2B3;font-size:10px;line-height:1.7}'
+      + '.sr-deals td.sr-didx{display:none}'
+      + '.sr-deals td.sr-dstatus{padding:0 0 7px!important}'
+      + '.sr-deals td.sr-dstatus::before,.sr-deals td.sr-dcust::before,.sr-deals td.sr-dref::before{content:none}'
+      + '.sr-deals td.sr-dcust,.sr-deals td.sr-dref{display:block}'
+      + '.sr-deals td.sr-dref{margin-bottom:5px}'
+      + '.sr-deals td.sr-dby{display:none}'
+      + '.sr-deals td.sr-damt{font-size:12.5px}'
+      + '.sr-deals td.sr-damt::before,.sr-deals td.sr-dnote::before{align-self:flex-start}'
+      + '.sr-deals td.sr-empty{display:block;padding:22px!important;text-align:center!important}'
+      + '.sr-deals td.sr-empty::before{content:none}'
+      + '.sr-deals .sr-note-cell{max-width:none;overflow:visible;text-overflow:clip;white-space:normal}'
       + '}'
       /* responsive */
       + '@media(max-width:1280px){.sr-kpis{gap:10px}}'
