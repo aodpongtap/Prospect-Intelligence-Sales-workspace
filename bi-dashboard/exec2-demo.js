@@ -132,15 +132,15 @@
       return [x.toFixed(2), y.toFixed(2)];
     };
     const line = arr => arr.map((v, i) => pt(v, i).join(',')).join(' ');
-    const area = arr => { const pts = arr.map((v, i) => pt(v, i)); return 'M' + pts[0][0] + ',' + (H - pad) + ' L' + pts.map(p => p[0] + ',' + p[1]).join(' L') + ' L' + pts[pts.length - 1][0] + ',' + (H - pad) + ' Z'; };
+    const areaPath = arr => { const pts = arr.map((v, i) => pt(v, i)); return 'M' + pts[0][0] + ',' + (H - pad) + ' L' + pts.map(p => p[0] + ',' + p[1]).join(' L') + ' L' + pts[pts.length - 1][0] + ',' + (H - pad) + ' Z'; };
     const ticks = [0, .25, .5, .75, 1];
     el('cTrend').innerHTML = list.length ? (
       '<svg viewBox="0 0 100 100" preserveAspectRatio="none">' +
         ticks.map(t => '<line class="gridline" x1="0" x2="100" y1="' + (pad + t * (H - pad * 2)) + '" y2="' + (pad + t * (H - pad * 2)) + '"/>').join('') +
         '<defs><linearGradient id="glb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2563EB" stop-opacity=".35"/><stop offset="1" stop-color="#2563EB" stop-opacity="0"/></linearGradient>' +
         '<linearGradient id="gcl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5CF6" stop-opacity=".4"/><stop offset="1" stop-color="#8B5CF6" stop-opacity="0"/></linearGradient></defs>' +
-        '<path d="' + area(list.map(x => x.lb)) + '" fill="url(#glb)"/>' +
-        '<path d="' + area(list.map(x => x.cl)) + '" fill="url(#gcl)"/>' +
+        '<path d="' + areaPath(list.map(x => x.lb)) + '" fill="url(#glb)"/>' +
+        '<path d="' + areaPath(list.map(x => x.cl)) + '" fill="url(#gcl)"/>' +
         '<polyline points="' + line(list.map(x => x.lb)) + '" fill="none" stroke="#38BDF8" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>' +
         '<polyline points="' + line(list.map(x => x.cl)) + '" fill="none" stroke="#A78BFA" stroke-width="1.6" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/>' +
       '</svg>' +
@@ -201,9 +201,9 @@
     /* AREA */
     const am = new Map();
     lb.forEach(r => { const k = r.pv || '(ไม่ระบุ)'; am.set(k, (am.get(k) || 0) + r.a); });
-    const area = [...am.entries()].map(e => ({ label: e[0], v: e[1] })).sort((a, b) => b.v - a.v).slice(0, 12);
+    const areaTop = [...am.entries()].map(e => ({ label: e[0], v: e[1] })).sort((a, b) => b.v - a.v).slice(0, 12);
     el('areaN').textContent = 'รวม ' + big(vLB);
-    el('cArea').innerHTML = rank(area, big, { color: 'linear-gradient(90deg,#34D399,#059669)' });
+    el('cArea').innerHTML = rank(areaTop, big, { color: 'linear-gradient(90deg,#34D399,#059669)' });
 
     /* DATA */
     const byS = SRC.map(s => { const rs = rows.filter(r => r.src === s.k); return { ...s, v: sum(rs), n: rs.length }; });
