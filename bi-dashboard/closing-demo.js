@@ -25,7 +25,7 @@
   const dmy = s => { const n = Number(s); if (!isFinite(n) || n <= 20000) return '-'; const dt = new Date(Date.UTC(1899, 11, 30) + n * 86400000); return String(dt.getUTCDate()).padStart(2, '0') + '/' + String(dt.getUTCMonth() + 1).padStart(2, '0'); };
 
   const months = (META.months || []).slice();
-  let curM = months.length ? months[months.length - 1] : '';
+  let curM = '';                       /* ค่าเริ่มต้น = ทุกเดือน (เห็นภาพรวมทั้งสองแหล่ง) */
   let curSrc = '';
 
   /* ---------- header ---------- */
