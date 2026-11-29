@@ -33,7 +33,7 @@
   .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px 14px;min-width:0}
   .card h3{margin:0 0 10px;font-size:12.5px;display:flex;align-items:center;gap:8px}
   .card h3 small{margin-left:auto;font-weight:600;color:var(--ink3);font-size:10.5px}
-  .s4{grid-column:span 4}.s6{grid-column:span 6}.s8{grid-column:span 8}.s12{grid-column:span 12}
+  .s3{grid-column:span 3}.s4{grid-column:span 4}.s5{grid-column:span 5}.s6{grid-column:span 6}.s7{grid-column:span 7}.s8{grid-column:span 8}.s9{grid-column:span 9}.s12{grid-column:span 12}
   /* bars */
   .bars{display:flex;flex-direction:column;gap:6px}
   .brow{display:grid;grid-template-columns:minmax(84px,150px) 1fr auto;align-items:center;gap:8px}
@@ -61,10 +61,10 @@
   tbody tr:hover td{background:#F8FBFF}
   .pos{color:#047857;font-weight:800}.neg{color:#BE123C;font-weight:800}
   .note{margin-top:12px;font-size:11px;color:var(--ink3);line-height:1.6}
-  @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.s4{grid-column:span 6}.s8{grid-column:span 12}}
+  @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.s3,.s4,.s5{grid-column:span 6}.s7,.s8,.s9{grid-column:span 12}}
   @media (max-width:760px){
     .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .s4,.s6,.s8{grid-column:span 12}
+    .s3,.s4,.s5,.s6,.s7,.s8,.s9{grid-column:span 12}
     .brow{grid-template-columns:minmax(70px,110px) 1fr auto}
   }
 </style>
@@ -95,6 +95,6 @@
 </main>
 
 <script src="closing-snapshot.js?v=1"></script>
-<script src="closing-demo.js?v=1"></script>
+<script src="closing-demo.js?v=2"></script>
 </body>
 </html>
