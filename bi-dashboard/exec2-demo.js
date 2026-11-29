@@ -29,20 +29,19 @@
   const defFrom = months[Math.max(0, months.length - 7)] || lastM;
   const on = new Set(['LB', 'Oracle', 'DB1']);
 
-  /* header controls */
+  /* header controls — เก็บ state เอง ไม่เชื่อค่าที่เบราว์เซอร์ restore กลับมา */
   const fillSel = (sel, val) => {
     sel.innerHTML = months.map(m => '<option value="' + m + '">' + mLabel(m) + '</option>').join('');
     sel.value = val;
   };
-  fillSel(el('fromSel'), defFrom);
-  fillSel(el('toSel'), lastM);
-  el('fromSel').onchange = render;
-  el('toSel').onchange = render;
-  const range = () => {
-    const f = el('fromSel').value, t = el('toSel').value;
-    if (!f || !t) return [lastM, lastM];
-    return f <= t ? [f, t] : [t, f];
-  };
+  let fromM = defFrom, toM = lastM;
+  fillSel(el('fromSel'), fromM);
+  fillSel(el('toSel'), toM);
+  el('fromSel').onchange = e => { fromM = e.target.value; if (fromM > toM) { toM = fromM; el('toSel').value = toM; } render(); };
+  el('toSel').onchange = e => { toM = e.target.value; if (toM < fromM) { fromM = toM; el('fromSel').value = fromM; } render(); };
+  /* กัน browser restore ค่าเก่าทับค่าเริ่มต้น */
+  setTimeout(() => { el('fromSel').value = fromM; el('toSel').value = toM; }, 0);
+  const range = () => [fromM, toM];
   el('srcToggles').innerHTML = SRC.map(s => '<span class="src on" data-k="' + s.k + '" style="--c:' + s.c + '"><i></i>' + s.name + '</span>').join('');
   el('srcToggles').querySelectorAll('.src').forEach(b => {
     b.onclick = () => {
