@@ -77,17 +77,24 @@
     const sum = a => a.reduce((x, r) => x + r.a, 0);
     const vLB = sum(lb), vCL = sum(cl);
     const diff = vCL - vLB;
-    const conv = vLB ? (vCL / vLB * 100) : 0;
     const custs = new Set(rows.map(r => r.cu)).size;
+
+    /* เดือนที่มีข้อมูลปิดจริง (Oracle/DB1) — ใช้คำนวณอัตราปิดอย่างเป็นธรรม */
+    const clMonths = new Set(cl.map(r => r.m));
+    const lbReady = lb.filter(r => clMonths.has(r.m));
+    const vLBready = sum(lbReady), vCLready = sum(cl.filter(r => r.m >= fromM && r.m <= toM));
+    const conv = vLBready ? (vCLready / vLBready * 100) : 0;
+    const readyN = [...clMonths].filter(m => m >= fromM && m <= toM).length;
+    const totalN = months.filter(m => m >= fromM && m <= toM).length;
 
     el('hero').innerHTML = [
       { l: 'ยอดจอง (ListBooking)', v: big(vLB), s: num(lb.length) + ' ใบ · SO', c: '#1D6FFF',
-        tag: '<span class="tag up">จองแล้ว ' + num(lb.length) + ' ใบ</span>' },
+        tag: '<span class="tag up">' + num(lb.length) + ' ใบ</span>' },
       { l: 'ปิดจริง (Oracle + DB1)', v: big(vCL), s: num(cl.length) + ' รายการ', c: '#7C3AED',
-        tag: '<span class="tag ' + (conv >= 100 ? 'up' : 'down') + '">' + conv.toFixed(0) + '% ของยอดจอง</span>' },
-      { l: 'ผลต่าง (ปิด − จอง)', v: big(diff), s: diff >= 0 ? 'ปิดได้มากกว่าที่จอง' : 'ปิดได้น้อยกว่าที่จอง', c: diff >= 0 ? '#079455' : '#D92D20',
-        tag: '<span class="tag ' + (diff >= 0 ? 'up' : 'down') + '">' + (vLB ? ((diff / vLB) * 100).toFixed(0) + '%' : '–') + '</span>' },
-      { l: 'ลูกค้า / รายการทั้งหมด', v: num(custs) + ' ราย', s: num(rows.length) + ' รายการ', c: '#DC6803', tag: '' }
+        tag: '<span class="tag up">' + readyN + '/' + totalN + ' เดือนที่มีข้อมูล</span>' },
+      { l: 'อัตราปิด (เฉพาะเดือนที่ปิดยอดแล้ว)', v: conv.toFixed(0) + '%', s: 'จอง ' + big(vLBready) + ' → ปิด ' + big(vCLready), c: conv >= 80 ? '#079455' : '#DC6803',
+        tag: '<span class="tag ' + (conv >= 80 ? 'up' : 'down') + '">' + readyN + ' เดือน</span>' },
+      { l: 'ลูกค้า / รายการทั้งหมด', v: num(custs) + ' ราย', s: num(rows.length) + ' รายการ · ผลต่างรวม ' + big(diff), c: '#DC6803', tag: '' }
     ].map(k => '<div class="hcard" style="--k:' + k.c + '"><div class="l">' + esc(k.l) + '</div>' +
       '<div class="v">' + k.v + '</div><div class="s">' + esc(k.s) + '</div>' + k.tag + '</div>').join('');
 
@@ -104,7 +111,7 @@
             '<div class="b lb" style="height:' + Math.max(2, Math.round(x.lb / mx * 150)) + 'px"></div>' +
             '<div class="b cl" style="height:' + Math.max(2, Math.round(x.cl / mx * 150)) + 'px"></div>' +
           '</div>' +
-          '<div class="pct">' + (x.lb ? (x.cl / x.lb * 100).toFixed(0) + '%' : '–') + '</div>' +
+          '<div class="pct">' + (x.cl ? (x.cl / x.lb * 100).toFixed(0) + '%' : '<span style="color:#B42318">รอปิด</span>') + '</div>' +
           '<div class="lab">' + shortM(x.m) + '</div>' +
         '</div>').join('') + '</div>' +
       '<div class="lgd"><span><i style="background:#1D6FFF"></i>จอง (ListBooking)</span>' +
@@ -130,8 +137,9 @@
     /* ---- ตารางตามเดือน ---- */
     const rowsTbl = list.slice().reverse().map(x => {
       const dv = x.cl - x.lb;
-      const pc = x.lb ? (x.cl / x.lb * 100).toFixed(0) + '%' : '–';
-      return '<tr><td>' + mLabel(x.m) + '</td>' +
+      const ready = !!x.cl;
+      const pc = ready && x.lb ? (x.cl / x.lb * 100).toFixed(0) + '%' : '<span style="color:#B42318">รอปิดยอด</span>';
+      return '<tr' + (ready ? '' : ' style="opacity:.72"') + '><td>' + mLabel(x.m) + '</td>' +
         '<td class="num">' + num((lb.filter(r => r.m === x.m)).length) + '</td>' +
         '<td class="num">' + baht(x.lb) + '</td>' +
         '<td class="num">' + baht(x.cl) + '</td>' +
@@ -141,7 +149,7 @@
     rowsTbl.push('<tr class="grand"><td>รวม</td><td class="num">' + num(lb.length) + '</td>' +
       '<td class="num">' + baht(vLB) + '</td><td class="num">' + baht(vCL) + '</td>' +
       '<td class="num ' + (diff >= 0 ? 'pos' : 'neg') + '">' + (diff >= 0 ? '+' : '') + baht(diff) + '</td>' +
-      '<td class="num">' + (conv ? conv.toFixed(0) + '%' : '–') + '</td></tr>');
+      '<td class="num">' + conv.toFixed(0) + '%<em style="font-style:normal;color:#98A2B3;font-size:10px"> เฉพาะเดือนที่ปิดแล้ว</em></td></tr>');
     el('tMonth').innerHTML = table(['เดือน', 'SO จอง', 'มูลค่าจอง', 'ปิดจริง', 'ผลต่าง', 'ปิด/จอง'], rowsTbl);
 
     /* ---- ลูกค้าสูงสุด (ปิดจริง) ---- */
@@ -157,7 +165,8 @@
       ' · กลุ่มหยอดเหรียญ ' + num(META.rows || ROWS.length) + ' รายการ' +
       ' (ListBooking ' + num((META.raw || {}).LB || 0) + ' · Oracle ' + num((META.raw || {}).Oracle || 0) + ' · DB1 ' + num((META.raw || {}).DB1 || 0) + ' รายการดิบ)' +
       '<br>เกณฑ์คัด: ' + esc(META.rule || '-') + ' · ตัวอย่างข้อมูลนี้เป็น <b>DEMO</b> แยกจากหน้า BI เดิม' +
-      '<br>หมายเหตุ: ListBooking = ยอดจอง/SO · Oracle = ใบกำกับ/ใบลดหนี้ที่ปิดจริง · DB1 = สัญญา/ใบสั่งซื้อ — ทั้งสามแหล่งมีเกณฑ์เวลาและชนิดเอกสารต่างกัน ตัวเลขจึงไม่ควรบวกทับกันตรง ๆ';
+      '<br>หมายเหตุ: ListBooking = ยอดจอง/SO · Oracle = ใบกำกับ/ใบลดหนี้ที่ปิดจริง · DB1 = สัญญา/ใบสั่งซื้อ — ทั้งสามแหล่งมีเกณฑ์เวลาและชนิดเอกสารต่างกัน' +
+      ' ตัวเลขจึงไม่ควรบวกทับกันตรง ๆ · อัตราปิดคำนวณเฉพาะเดือนที่มีข้อมูลปิดยอดแล้ว (' + readyN + '/' + totalN + ' เดือน)';
   }
 
   render();
