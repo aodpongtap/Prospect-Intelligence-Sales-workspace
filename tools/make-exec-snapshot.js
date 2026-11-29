@@ -91,7 +91,8 @@ function readLB() {
       t: str(d.so), d: dSerial, m: m,
       cu: str(d.customer), it: str(d.product), grp: str(d.group),
       q: num(d.units, 0), a: num(d.revenue, 2),
-      sp: str(d.salesperson), dv: str(d.team), ch: str(d.channel), st: str(d.status3)
+      sp: str(d.salesperson), dv: str(d.team), ch: str(d.channel), st: str(d.status3),
+      pv: str(d.province), pk: str(d.pkg)
     };
   });
 }
@@ -120,7 +121,8 @@ function readDB1(file) {
     m: mdOf(num(c[D1.soDate], 0) || num(c[D1.install], 0)),
     cu: str(c[D1.cust]), it: str(c[D1.item]), grp: str(c[D1.group]),
     q: 1, a: num(c[D1.net], 2),
-    sp: str(c[D1.sales]), dv: str(c[D1.dept] || c[D1.front]), ch: str(c[D1.channel]), st: str(c[D1.saleStatus])
+    sp: str(c[D1.sales]), dv: str(c[D1.dept] || c[D1.front]), ch: str(c[D1.channel]), st: str(c[D1.saleStatus]),
+    pv: str(c[14]), pk: ''
   }));
 }
 
