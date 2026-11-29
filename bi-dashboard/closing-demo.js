@@ -118,7 +118,7 @@
     el('cDiv').innerHTML = barsHtml(d, big, { pct: true });
 
     /* พนักงานขาย */
-    const sp = [...groupBy(rows, r => String(r.sp || '').replace(/^M\d+[-–]\s*/, '')).entries()]
+    const sp = [...groupBy(rows, r => String(r.sp || '').replace(/^[A-Z]{1,2}\d{2,6}\s*[-–]\s*/, '').trim()).entries()]
       .map(e => ({ label: e[0], value: e[1].net })).filter(x => Math.abs(x.value) >= 1)
       .sort((a, b) => b.value - a.value).slice(0, 10);
     el('cSales').innerHTML = barsHtml(sp, big, { pct: true });
