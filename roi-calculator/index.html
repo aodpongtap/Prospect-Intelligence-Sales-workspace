@@ -1225,6 +1225,65 @@ function lookupRate(downPct, term) {
 /* ---------- state ---------- */
 const state = { preset:'alkaline', scenario:'base', mode:'cash', view:'overview' };
 
+/* ---------- จำค่าที่ผู้ใช้เลือกไว้ (กันค่า "เด้งกลับ" เมื่อหน้านี้ถูกโหลดใหม่/ฝังใน iframe ที่ถูกสร้างซ้ำ) ---------- */
+const LS_STATE = 'roiStudioState_v1';
+const LS_STATE_MAX_AGE = 12 * 3600 * 1000;   /* เก่ากว่า 12 ชม. = เริ่มใหม่ */
+const STATE_IDS = ['price','years','discount','salvage','qty','unitPrice','rawCost','qrShare','qrFee',
+  'elecKW','elecHours','elecRate','waterL','waterRate','rent','maint','downPct','term','flatRate','install'];
+let stateSaveTimer = null;
+function saveStateSoon() {
+  clearTimeout(stateSaveTimer);
+  stateSaveTimer = setTimeout(() => {
+    try {
+      const v = {};
+      STATE_IDS.forEach(id => { const el = document.getElementById(id); if (el) v[id] = el.value; });
+      const sel = document.getElementById('modelSel');
+      localStorage.setItem(LS_STATE, JSON.stringify({
+        ts: Date.now(), preset: state.preset, scenario: state.scenario, mode: state.mode, view: state.view,
+        model: sel ? sel.value : '', v
+      }));
+    } catch (e) { /* ignore */ }
+  }, 250);
+}
+function readSavedState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_STATE) || 'null');
+    if (!s || !s.preset || !PRESETS[s.preset]) return null;
+    if (Date.now() - Number(s.ts || 0) > LS_STATE_MAX_AGE) return null;
+    return s;
+  } catch (e) { return null; }
+}
+/** คืนค่าที่ผู้ใช้เลือกไว้ — คืน true เมื่อกู้คืนสำเร็จ */
+function restoreState() {
+  const s = readSavedState();
+  if (!s) return false;
+  try {
+    applyPreset(s.preset);                       /* ตั้งโครงสร้าง/รุ่น/ขอบเขตป้ายให้ตรงสินทรัพย์ก่อน */
+    const v = s.v || {};
+    Object.keys(v).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = v[id];
+    });
+    const sel = document.getElementById('modelSel');
+    if (sel) {
+      sel.value = s.model || '';
+      if (sel.value !== (s.model || '')) sel.value = '';
+    }
+    state.scenario = s.scenario || 'base';
+    state.mode = s.mode || 'cash';
+    state.view = s.view || 'overview';
+    syncScenarioChips();
+    $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === state.mode));
+    $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === state.view));
+    $$('.view').forEach(el => { el.hidden = el.id !== 'view-' + state.view; });
+    $$('#presetChips .chip').forEach(b => b.classList.toggle('on', b.dataset.preset === state.preset));
+    render();
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
 /* ---------- formatting ---------- */
 const nf0 = new Intl.NumberFormat('th-TH', { maximumFractionDigits: 0 });
 const nf2 = new Intl.NumberFormat('th-TH', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -1905,6 +1964,7 @@ function render() {
 
   restoreScroll();
   if (typeof requestAnimationFrame === 'function') requestAnimationFrame(restoreScroll);
+  saveStateSoon();
 }
 
 /* ---------- presets / scenario ---------- */
@@ -2135,7 +2195,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('roiStudioTheme');
   if (saved) { document.documentElement.dataset.theme = saved; $('#btnTheme').textContent = saved === 'dark' ? '☀' : '◐'; }
   bind();
-  applyPreset('alkaline');
+  /* ถ้ามีค่าที่เคยเลือกไว้ (ภายใน 12 ชม.) ให้คืนค่าเดิม ไม่รีเซ็ตกลับเป็นค่าเริ่มต้น */
+  if (!restoreState()) applyPreset('alkaline');
 });
 </script>
 </body>
