@@ -2551,8 +2551,8 @@
     const stamp = m.stamp ? m.stamp.replace(/(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})/, '$3/$2/$1 $4:$5') : '';
     $('datasetInfo').innerHTML = '<b>' + esc(m.file) + '</b>' +
       '<span>' + num(m.rows) + ' รายการ · ' + esc(stamp || '-') +
-      (m.cached ? ' <em>· ข้อมูลที่บันทึกไว้</em>' : '') +
-      (m.snapshot ? ' <em>· ชุดข้อมูลที่ฝังมากับเว็บ</em>' : '') + '</span>';
+      (m.cached ? ' <em>· ข้อมูลที่ Import ไว้ในเครื่องนี้</em>' : '') +
+      (m.snapshot ? ' <em>· ข้อมูลกลาง (ทุกคนเห็นชุดเดียวกัน)</em>' : '') + '</span>';
     $('btnExport').disabled = false;
   }
 
@@ -2756,23 +2756,40 @@
     }
     const sc = $('btnSaveClear');
     if (sc) sc.onclick = clearView;
+    const sy = $('btnSyncData');
+    if (sy) sy.onclick = () => {
+      try { localStorage.setItem('bi.useShared', '1'); } catch (e) {}
+      location.reload();
+    };
     render(); fit();
 
-    // ถ้ามีข้อมูลที่บันทึกไว้ ให้แสดงทันทีโดยไม่ต้อง import ใหม่
-    cacheLoad().then(c => {
-      if (c && c.data && !S.data) {
-        S.data = fixTeams(c.data); S.meta = Object.assign({}, c.meta, { cached: true });
-        const ps = periods();
-        S.period = ps.length ? ps[ps.length - 1] : null;
-        applyView();          /* ★ คืนมุมมองที่บันทึก (หน้า/เดือน/ตัวกรอง) */
-        syncHeader(); render(); fit();
-        const ov = $('dropOverlay'); if (ov) ov.classList.add('hidden');
-        return;
-      }
-      /* ไม่มีแคชในเครื่องนี้ → ลองใช้ snapshot ที่ฝังมากับเว็บ (สำหรับมือถือ/ผู้บริหาร) */
-      return loadSnapshot().then(snap => {
-        if (snap && !S.data) return applySnapshot(snap);
-        if (!snap && !S.data) waitSnapshot(24);   /* เน็ตช้า: รอต่ออีก ~17 วินาที */
+    // โหลดชุดข้อมูล: ใช้ "ข้อมูลกลาง" (snapshot บนเว็บ) ถ้าใหม่กว่าหรือเท่ากับแคชในเครื่อง
+    // แคชจะชนะเฉพาะกรณีผู้ใช้ Import ไฟล์ที่ใหม่กว่าเท่านั้น
+    const stampNum = v => { const n = Number(String(v == null ? '' : v).replace(/\D/g, '')); return isFinite(n) ? n : 0; };
+    const useShared = () => { try { return localStorage.getItem('bi.useShared') === '1'; } catch (e) { return false; } };
+    const clearShared = () => { try { localStorage.removeItem('bi.useShared'); } catch (e) {} };
+
+    loadSnapshot().then(snap => {
+      return cacheLoad().then(c => {
+        if (S.data) return;
+        const snapStamp = snap && snap.meta ? stampNum(snap.meta.stamp) : 0;
+        const cacheStamp = c && c.meta ? stampNum(c.meta.stamp) : 0;
+        const hasCache = !!(c && c.data && c.data.length);
+        if (snap && (useShared() || !hasCache || snapStamp >= cacheStamp)) {
+          clearShared();
+          return applySnapshot(snap);
+        }
+        if (hasCache) {
+          S.data = fixTeams(c.data); S.meta = Object.assign({}, c.meta, { cached: true });
+          const ps = periods();
+          S.period = ps.length ? ps[ps.length - 1] : null;
+          applyView();          /* ★ คืนมุมมองที่บันทึก (หน้า/เดือน/ตัวกรอง) */
+          syncHeader(); render(); fit();
+          const ov = $('dropOverlay'); if (ov) ov.classList.add('hidden');
+          return;
+        }
+        if (snap) return applySnapshot(snap);
+        waitSnapshot(24);        /* เน็ตช้า: รอต่ออีก ~17 วินาที */
       });
     });
   }
