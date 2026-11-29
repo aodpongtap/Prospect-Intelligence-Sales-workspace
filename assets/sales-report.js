@@ -1941,7 +1941,8 @@
       + '    <div class="sr-hf-pct">' + pct(k.forecastPct) + ' ของเป้า ' + money(k.target) + '</div>'
       + '    <div class="sr-bar"><span style="width:' + clampPct(k.forecastPct) + '%;background:#FDE68A"></span></div>'
       + '    <div class="sr-hf-gap">' + gapHtml + '</div>'
-      + '    <div class="sr-hf-bd">ปิด+รอส่ง ' + money(s.secured) + ' (100%) · PO ' + money(s.weighted2) + ' (50%) · Pipeline ' + money(s.weighted1) + ' (25%)</div>'
+      + '    <div class="sr-hf-bd">ปิด+รอส่ง ' + money(s.secured) + ' (100%) · PO ' + money(s.weighted2) + ' (75%) · Pipeline ' + money(s.weighted1) + ' (50%)'
+      + (s.s0 ? ' · กำลังคุย ' + money(s.weighted0) + ' (25%)' : '') + '</div>'
       + '  </div>'
       + '</div>';
 
