@@ -99,13 +99,14 @@
     });
     const list = months.map(m => ({ m: m, o: (mv.get(m) || { o: 0, d: 0 }).o, d: (mv.get(m) || { o: 0, d: 0 }).d }));
     const mx = Math.max.apply(null, list.map(x => Math.max(Math.abs(x.o), Math.abs(x.d)))) || 1;
+    const H = 130;
     el('cMonth').innerHTML = list.length ? (
       '<div class="cols">' + list.map(x =>
         '<div class="col" title="' + mLabel(x.m) + ' · Oracle ' + big(x.o) + ' · DB1 ' + big(x.d) + '">' +
           '<b>' + (Math.abs(x.o + x.d) >= 1e6 ? ((x.o + x.d) / 1e6).toFixed(1) + 'ลบ.' : num(x.o + x.d)) + '</b>' +
           '<div class="stack">' +
-            '<div class="il" style="height:' + (Math.abs(x.o) / mx * 78).toFixed(1) + '%"></div>' +
-            '<div class="cn" style="height:' + (Math.abs(x.d) / mx * 78).toFixed(1) + '%"></div>' +
+            '<div class="seg o" style="height:' + Math.max(2, Math.round(Math.abs(x.o) / mx * H)) + 'px"></div>' +
+            '<div class="seg d" style="height:' + Math.max(2, Math.round(Math.abs(x.d) / mx * H)) + 'px"></div>' +
           '</div><span>' + shortM(x.m) + '</span>' +
         '</div>').join('') + '</div>' +
       '<div class="lgd"><span><i style="background:#118DFF"></i>Oracle</span><span><i style="background:#7C3AED"></i>DB1</span></div>'
