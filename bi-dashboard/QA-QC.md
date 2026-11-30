@@ -431,6 +431,50 @@
 - **สูตร/ตัวเลข:** ไม่กระทบ — ยอดต่างจาก PBI เป็นเพราะข้อมูลสดกว่า 2 วัน
 - **สถานะ:** พร้อมใช้งาน
 
+# QC Round 10 — 2026-11-30 (ยอด Revenue หน้า Summary ไม่ตรงกับองค์ประกอบสถานะ)
+
+## R10-1) ขอบเขต
+- หน้า: `Summary` + `End of Mth` (หน้า headline revenue ที่ใช้สูตรเดียวกัน)
+- เดือน: `2026-11` · ข้อมูล Import 30/11/2026 05:02 (`2026113050224_ListBooking.xlsx`, 62,077 แถว)
+- ผู้ใช้รายงาน: Hero "รายได้สุทธิ" = **฿30.3 ลบ.** แต่กราฟ "องค์ประกอบสถานะงาน" = **฿30.2 ลบ.**
+
+## R10-2) สาเหตุ (verified ที่โค้ด)
+- Hero ใช้ `rev = sum(rs, 'revenue')` → **นับทุกแถว** รวมสถานะว่าง (blank status3)
+- กราฟองค์ประกอบใช้ `revTot` = เฉพาะ `1.Done / 2.Pending / 3.Cancel` (ตามสูตร `Rev.Total`)
+- เดือนนี้มีงาน "ยังไม่ระบุสถานะ" 3 ใบ → Hero รวมรายได้ 3 ใบนั้น (+฿0.1 ลบ.) กราฟไม่รวม → ต่างกัน 0.1 ลบ.
+- ตามสูตร `.pbix`: `Rev.Total` / `Total Unit` กรอง `สถานะใบงาน3 IN {1.Done,2.Pending,3.Cancel}` → **Hero คือฝั่งที่ผิด**
+
+## R10-3) หลักฐานตัวเลข (จากหน้าจอ Import 30/11)
+| ตัวชี้วัด | ค่าบนจอ | คำนวณ | ต่าง | ผล |
+|---|---|---|---|---|
+| SO | 459 | 235 + 174 + 47 + 3 (ว่าง) = 459 | 0 | ✅ |
+| Rev องค์ประกอบ | ฿30.2 ลบ. | 11.9 + 15.4 + 2.9 = 30.2 | 0 | ✅ |
+| Rev Hero | ฿30.3 ลบ. | 30.2 + rev 3 ใบว่าง ≈ 0.1 | 0.1 | ❌ (ผิดนิยาม) |
+
+## R10-4) การแก้ (`bi-dashboard/app.js`)
+- เพิ่ม helper `three = d => status3 ∈ {1.Done,2.Pending,3.Cancel}` ใน `pageSummary` + `pageEstimate`
+- เปลี่ยน `rev` / `units` (Hero), `pRev/pUnit` + `pTRev/pTUnit` (เดือนก่อน), `statOf` (MoM),
+  `tm`/`gm` (Top ทีม/กลุ่มสินค้า), `aggB` + `curU/prevU/curR/prevR` (ตารางเทียบเดือน) ให้กรอง 3 สถานะ
+- SO (จำนวนใบ) คงนับทุกใบ รวมสถานะว่าง — ตรงกราฟองค์ประกอบ
+- `End of Mth` (`pageEstimate`): `rev/units/prevRev/prevUnits` กรอง 3 สถานะ ให้ forecast ตรง Summary
+
+## R10-5) ตรวจซ้ำ
+- `node --check bi-dashboard/app.js` → ผ่าน
+- `node tools/qa-static.js` → syntax/refs ผ่าน · token เดียว (bump `?v=1140c` → `?v=1140d`)
+- `node tools/qa-deep.js` → 18/19 ผ่าน · FAIL เดียว = `สถานะใบงาน3` มีค่าว่าง (ข้อมูลมี blank — รู้อยู่แล้ว)
+- `node tools/lint-inline.js` → `problems = 0`
+- ship: commit `7ac6afb` push `main` (Pages ≈85s)
+
+## R10-6) ข้อจำกัด
+- ข้อมูล Import 30/11 อยู่ที่เบราว์เซอร์ผู้ใช้ (IndexedDB) — snapshot กลาง 29/11 ยังไม่มีแถว blank
+  ในเดือน 11 จึง reproduce 30.3/30.2 ไม่ได้บน snapshot สาธารณะ; การแก้เป็น **definition-level** ไม่ขึ้นกับชุดข้อมูล
+- หน้า pivot `1.Unit / Revenue` (`pageGeneric`) ยังรวมแถวว่างในตัวหาร % — เป็นหน้า breakdown ไม่ใช่
+  headline KPI, ยังไม่ได้ตรวจให้ parity (ทำต่อได้ถ้าต้องการ)
+
+## R10-7) Verdict
+- **ผิด (bug นิยาม ไม่ใช่ข้อมูล)** — Hero Revenue ใช้สูตรกว้างกว่ากราฟองค์ประกอบ · แก้ให้ตรง `Rev.Total` แล้ว
+- **สถานะ:** พร้อมใช้งาน
+
 
 
 
