@@ -710,7 +710,7 @@ html.embed .verdict{border-color:var(--line)}
         <div class="acc-body">
           <div class="num" style="margin-bottom:10px">
             <span>ราคาเครื่อง / ราคาลงทุน (บาท)</span>
-            <input type="number" id="price" value="45000" min="0" step="500" inputmode="numeric">
+            <input type="text" id="price" value="45,000" min="0" step="500" inputmode="numeric">
           </div>
 
           <!-- model reference (ทุกสินค้า) + BOQ เฉพาะเครื่องซักผ้า -->
@@ -721,7 +721,7 @@ html.embed .verdict{border-color:var(--line)}
             </div>
             <div id="installBlock" hidden>
               <div class="num"><span>ค่าติดตั้ง / เตรียมพื้นที่ (BOQ)</span>
-                <input type="number" id="install" value="6010" min="0" step="100">
+                <input type="text" id="install" value="6,010" min="0" step="100">
               </div>
               <div class="chips" style="margin-top:7px" id="boqChips">
                 <button class="chip" type="button" data-n="1">1 เครื่อง</button>
@@ -751,7 +751,7 @@ html.embed .verdict{border-color:var(--line)}
             <summary>ขั้นสูง: มูลค่าซาก &amp; อัตราคิดลด <span class="caret">▾</span></summary>
             <div class="acc-body" style="padding:0">
               <label class="num"><span>มูลค่าซากเมื่อสิ้นสุดโครงการ (บาท)</span>
-                <input type="number" id="salvage" value="0" min="0" step="1000">
+                <input type="text" id="salvage" value="0" min="0" step="1000">
               </label>
               <p style="font-size:9.5px;color:var(--ink-3);margin:6px 0 0;font-weight:300">
                 ใช้เฉพาะการคำนวณ NPV/IRR ไม่กระทบกำไรและระยะเวลาคืนทุน
@@ -796,8 +796,8 @@ html.embed .verdict{border-color:var(--line)}
             <label class="num"><span>ค่าไฟ (บาท/หน่วย)</span><input type="number" id="elecRate" value="4" min="0" step="0.1"></label>
             <label class="num"><span>ค่าน้ำ (บาท/ลบ.ม.)</span><input type="number" id="waterRate" value="18" min="0" step="1"></label>
             <label class="num"><span>น้ำที่ใช้ (ลิตร/หน่วย)</span><input type="number" id="waterL" value="1.5" min="0" step="0.1"></label>
-            <label class="num"><span>ค่าเช่าที่ (บาท/เดือน)</span><input type="number" id="rent" value="1500" min="0" step="100"></label>
-            <label class="num"><span>ค่าดูแล/ไส้กรอง (บาท/เดือน)</span><input type="number" id="maint" value="400" min="0" step="50"></label>
+            <label class="num"><span>ค่าเช่าที่ (บาท/เดือน)</span><input type="text" id="rent" value="1,500" min="0" step="100"></label>
+            <label class="num"><span>ค่าดูแล/ไส้กรอง (บาท/เดือน)</span><input type="text" id="maint" value="400" min="0" step="50"></label>
           </div>
         </div>
       </details>
@@ -1266,8 +1266,7 @@ function restoreState() {
     applyPreset(s.preset);                       /* ตั้งโครงสร้าง/รุ่น/ขอบเขตป้ายให้ตรงสินทรัพย์ก่อน */
     const v = s.v || {};
     Object.keys(v).forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.value = v[id];
+      setVal(id, v[id]);
     });
     const sel = document.getElementById('modelSel');
     if (sel) {
@@ -1336,7 +1335,38 @@ function monthText(m) {
   return `${t} เดือน`;
 }
 
-const num = id => { const el = document.getElementById(id); const v = parseFloat(el.value); return isFinite(v) ? v : 0; };
+const num = id => { const el = document.getElementById(id); const v = parseFloat(String(el.value).replace(/,/g, '')); return isFinite(v) ? v : 0; };
+
+/* ---------- ตัวเลขแบบมีเครื่องหมายคั่นหลักพัน (เฉพาะช่องเงิน) ---------- */
+const MONEY_IDS = ['price', 'install', 'salvage', 'rent', 'maint'];
+function fmtThousands(v) {
+  const s = String(v == null ? '' : v).trim();
+  if (!/^-?\d/.test(s)) return s;
+  const neg = s.charAt(0) === '-' ? '-' : '';
+  const body = neg ? s.slice(1) : s;
+  const parts = body.split('.');
+  const int = parts[0].replace(/\D/g, '');
+  const dec = parts.length > 1 ? '.' + parts[1].replace(/\D/g, '') : '';
+  return neg + int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + dec;
+}
+function setVal(id, v) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.value = MONEY_IDS.indexOf(id) >= 0 ? fmtThousands(v) : v;
+}
+function bindMoneyInputs() {
+  MONEY_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      const pos = el.selectionStart;
+      const before = el.value.length;
+      el.value = fmtThousands(el.value);
+      const diff = el.value.length - before;
+      try { el.setSelectionRange(pos + diff, pos + diff); } catch (e) { /* ignore */ }
+    });
+  });
+}
 
 /* ---------- micro-interactions ---------- */
 const prevKpi = {};
@@ -1503,7 +1533,7 @@ function applyModel(code) {
   const list = MODELS[state.preset] || [];
   const m = list.find(x => x.code === code);
   if (!m) return;                       // กำหนดเอง → ใช้ราคาตามที่ผู้ใช้แก้
-  $('#price').value = m.price;
+  setVal('price', m.price);
   if (state.preset === 'laundry' && m.type) {
     const t = LAUNDRY_TYPE[m.type];
     $('#unitPrice').value = t.unitPrice;
@@ -1976,7 +2006,7 @@ function render() {
 function applyPreset(key) {
   state.preset = key;
   const c = PRESETS[key];
-  $('#price').value = c.price;
+  setVal('price', c.price);
   $('#unitPrice').min = c.unitMin;
   $('#unitPrice').max = c.unitMax;
   $('#unitPrice').value = c.unitPrice;
@@ -1990,13 +2020,13 @@ function applyPreset(key) {
   $('#elecRate').value = c.elecRate;
   $('#waterL').value = c.waterL;
   $('#waterRate').value = c.waterRate;
-  $('#rent').value = c.rent;
-  $('#maint').value = c.maint;
+  setVal('rent', c.rent);
+  setVal('maint', c.maint);
   $('#modelBlock').hidden = !((MODELS[key] && MODELS[key].length) || key === 'coffee');
   $('#modelLabel').textContent = MODEL_LABEL[key] || 'รุ่นสินค้าอ้างอิง';
   $('#installBlock').hidden = key !== 'laundry';
   $('#investHint').hidden = key !== 'laundry';
-  $('#install').value = key === 'laundry' ? 6010 : 0;
+  setVal('install', key === 'laundry' ? 6010 : 0);
   populateModels(key);
   if (key === 'laundry') {
     const t = LAUNDRY_TYPE.front;
@@ -2152,13 +2182,13 @@ function bind() {
   $$('#boqChips .chip').forEach(b => b.addEventListener('click', () => {
     $$('#boqChips .chip').forEach(x => x.classList.remove('on'));
     b.classList.add('on');
-    $('#install').value = BOQ_INSTALL[b.dataset.n];
+    setVal('install', BOQ_INSTALL[b.dataset.n]);
     render();
   }));
 
   $('#btnPrint').addEventListener('click', () => window.print());
   $('#btnReset').addEventListener('click', () => {
-    $('#years').value = 5; $('#discount').value = 8; $('#salvage').value = 0;
+    $('#years').value = 5; $('#discount').value = 8; setVal('salvage', 0);
     $('#downPct').value = 20; $('#term').value = 24; $('#modeSeg [data-mode="cash"]').click();
     applyPreset(state.preset);
     toast('รีเซ็ตค่าตั้งต้นแล้ว');
@@ -2200,6 +2230,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const saved = localStorage.getItem('roiStudioTheme');
   if (saved) { document.documentElement.dataset.theme = saved; $('#btnTheme').textContent = saved === 'dark' ? '☀' : '◐'; }
   bind();
+  bindMoneyInputs();
   /* ถ้ามีค่าที่เคยเลือกไว้ (ภายใน 12 ชม.) ให้คืนค่าเดิม ไม่รีเซ็ตกลับเป็นค่าเริ่มต้น */
   if (!restoreState()) applyPreset('alkaline');
 });

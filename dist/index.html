@@ -65,6 +65,20 @@
     .dm-table .deal-name{font-size:11px;font-weight:600;color:#0f2b46}
     .dm-table .muted{font-size:9.5px;color:#98a2b3;margin-top:2px}
     .dm-table .risk-number{display:inline-flex;min-width:30px;justify-content:center;border-radius:99px;padding:2px 8px;font-size:9.5px}
+    /* มือถือ: ตารางดีล AE Pipeline → การ์ดแนวตั้ง ไม่ต้องเลื่อนแนวนอน */
+    @media(max-width:760px){
+      .dm-wrap{overflow:visible}
+      .dm-table{display:block;white-space:normal}
+      .dm-table thead{display:none}
+      .dm-table tbody{display:block}
+      .dm-table tr.clickable{display:block;padding:12px 13px;border-bottom:1px solid #f1f5f9}
+      .dm-table tr.clickable:last-child{border-bottom:0}
+      .dm-table td{display:flex;gap:8px;align-items:flex-start;padding:2px 0;border:0;font-size:10.5px;white-space:normal;text-align:left}
+      .dm-table td::before{content:attr(data-lb);flex:0 0 76px;color:#98A2B3;font-size:10px;line-height:1.7}
+      .dm-table td:nth-child(1),.dm-table td:nth-child(2){display:block;padding-bottom:4px}
+      .dm-table td:nth-child(1)::before,.dm-table td:nth-child(2)::before{content:none}
+      .dm-table .dm-num{text-align:left}
+    }
   </style>
 </head>
 <body>
@@ -486,13 +500,13 @@
 
 </script>
   <script src="assets/report-log.js?v=13"></script>
-  <script src="assets/sales-report.js?v=99"></script>
+  <script src="assets/sales-report.js?v=102"></script>
   <script src="assets/daily-report.js?v=23"></script>
   <script src="assets/project-tracking.js?v=16"></script>
-  <script src="assets/customer-intelligence.js?v=6"></script>
+  <script src="assets/customer-intelligence.js?v=7"></script>
   <script src="assets/audit-log.js?v=15"></script>
   <script src="assets/team-page.js?v=15"></script>
-  <script src="assets/roi-calculator-embed.js?v=18"></script>
+  <script src="assets/roi-calculator-embed.js?v=19"></script>
   <script>
     // ตัวช่วยแสดงข้อมูลผู้ใช้/สิทธิ์ — ใช้ร่วมกันทั้ง GitHub Pages และ Google Apps Script
     window.__allowedPages__ = function () {
@@ -1314,7 +1328,7 @@
     /* ===== JavaScript: AE Pipeline and Deal details ===== */
     function renderDealsTable(list=deals){
       if(!list.length)return `<div class="empty"><i class="fa-solid fa-magnifying-glass"></i>ไม่พบ Deal ที่ตรงกับการค้นหา</div>`;
-      return `<div class="table-wrap"><table class="dm-table"><thead><tr>
+      return `<div class="table-wrap dm-wrap"><table class="dm-table"><thead><tr>
         <th>เลขดีล / ข้ออ้างอิง</th><th>ลูกค้า / งาน</th><th>ผู้รับผิดชอบ</th>
         <th class="dm-num">มูลค่า</th><th>สถานะ</th><th class="dm-num">โอกาส</th><th>คาดว่าจะปิด</th><th class="dm-num">ความเสี่ยง</th>
       </tr></thead><tbody>${list.map(d=>{
@@ -1322,12 +1336,12 @@
         return `<tr class="clickable" data-deal="${d.id}">
           <td><div class="dm-no">${d.id}</div>${d.qt?`<div class="dm-qt" title="เลข QT / อ้างอิง"><i class="fa-solid fa-hashtag"></i> ${d.qt}</div>`:''}${d.docNo?`<div class="dm-qt" title="เลขอินวอย / สัญญา / SO"><i class="fa-solid fa-file-invoice"></i> ${d.docNo}</div>`:''}${d.drRef?`<div class="dm-ref" title="อ้างอิงบันทึกการพบลูกค้า"><i class="fa-solid fa-link"></i> ${d.drRef}</div>`:'<div class="dm-ref none">—</div>'}</td>
           <td><div class="deal-name">${d.name}</div><div class="muted">${d.customer}</div></td>
-          <td><div>${d.owner}</div><div class="muted">${d.team}</div></td>
-          <td class="dm-num"><b>${money(d.value)}</b></td>
-          <td>${statusCellHtml(d)}</td>
-          <td class="dm-num">${d.probability}%</td>
-          <td>${thaiDate(d.close)}</td>
-          <td class="dm-num"><span class="risk-number ${riskClass(rk)}">${rk}</span> <span class="muted" style="font-size:9px">${rk>=60?'สูง':rk>=35?'กลาง':'ต่ำ'}</span></td>
+          <td data-lb="AE"><div>${d.owner}</div><div class="muted">${d.team}</div></td>
+          <td class="dm-num" data-lb="มูลค่า"><b>${money(d.value)}</b></td>
+          <td data-lb="สถานะ">${statusCellHtml(d)}</td>
+          <td class="dm-num" data-lb="โอกาส">${d.probability}%</td>
+          <td data-lb="คาดปิด">${thaiDate(d.close)}</td>
+          <td class="dm-num" data-lb="ความเสี่ยง"><span class="risk-number ${riskClass(rk)}">${rk}</span> <span class="muted" style="font-size:9px">${rk>=60?'สูง':rk>=35?'กลาง':'ต่ำ'}</span></td>
         </tr>`;
       }).join("")}</tbody></table></div>`}
     function renderSales(){const owners=[...new Set(deals.map(d=>d.owner))],teams=[...new Set(deals.map(d=>d.team))];return `${pageHead("AE Pipeline: Risk & Forecast","ติดตาม Pipeline, ความเสี่ยง และ Forecast ของทีมขาย",`${btn("Export CSV","export-deals","fa-solid fa-download")}${btn("Refresh Data","refresh","fa-solid fa-rotate")}${btn("Add Deal","add-deal","fa-solid fa-plus",true)}`)}<div class="panel"><div class="toolbar"><div class="search-wrap"><i class="fa-solid fa-magnifying-glass"></i><input class="field" id="dealSearch" placeholder="ค้นหาชื่อลูกค้า หรือชื่อ Deal"></div><div class="filters"><select class="select filter-select" id="ownerFilter"><option value="">ทุก AE Owner</option>${owners.map(x=>`<option>${x}</option>`).join("")}</select><select class="select filter-select" id="teamFilter"><option value="">ทุก AE Team</option>${teams.map(x=>`<option>${x}</option>`).join("")}</select><select class="select filter-select" id="stageFilter"><option value="">ทุก Stage</option>${stageLabels.map(x=>`<option>${x}</option>`).join("")}</select><select class="select filter-select" id="riskFilter"><option value="">ทุก Risk Level</option><option value="high">High Risk</option><option value="mid">Medium Risk</option><option value="low">Low Risk</option></select><select class="select filter-select" id="periodFilter"><option value="">ทุกช่วงเวลา</option><option value="month">ปิดภายในเดือนนี้</option><option value="quarter">ปิดภายใน 90 วัน</option></select></div><button class="btn btn-soft" id="sortRisk"><i class="fa-solid fa-arrow-down-wide-short"></i>Sort Risk</button></div><div id="dealTable">${renderDealsTable()}</div><div class="panel-sub" style="margin-top:12px">แสดง <span id="dealCount">${deals.length}</span> ดีล · คลิกแถวเพื่อดูรายละเอียด</div></div>`}
