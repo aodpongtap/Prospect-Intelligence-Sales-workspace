@@ -979,7 +979,12 @@
 
     /* ===== เทียบเดือนแบบรายงานเดิม (ภาพ Excel): สรุป SO/Rev/Unit + แยกทีม + แยกสินค้า ===== */
     const curMtd = rs.filter(d => !(d.dateSO instanceof Date) || isNaN(d.dateSO) || d.dateSO.getDate() <= elapsed);
-    const prevMtd = prevTD;                     /* เดือนที่เทียบ: นับถึงวันเดียวกัน + ผ่านตัวกรอง */
+    /* เดือนที่เทียบ: ใช้เดือนเดียวกับที่เลือกในตาราง MoM (c1) — ต้องตรงกับหัวคอลัมน์ที่แสดง */
+    const prevMtd = (() => {
+      if (!c1) return [];
+      return monthRowsOf(Number(String(c1).replace('-', '')))
+        .filter(d => d.dateSO instanceof Date && !isNaN(d.dateSO) && d.dateSO.getDate() <= elapsed && matchXf(d));
+    })();
     const TB = s => { const x = String(s || ''); if (/S1/.test(x)) return 'S1'; if (/CRD/.test(x)) return 'CRD'; if (/Tele/.test(x)) return 'Tele'; return 'BU อื่นๆ'; };
     const TORDER = ['S1', 'CRD', 'Tele', 'BU อื่นๆ'];
     const GB = s => {
