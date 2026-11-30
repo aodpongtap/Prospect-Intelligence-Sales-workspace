@@ -1335,10 +1335,11 @@ function monthText(m) {
   return `${t} เดือน`;
 }
 
-const num = id => { const el = document.getElementById(id); const v = parseFloat(String(el.value).replace(/,/g, '')); return isFinite(v) ? v : 0; };
+const num = id => { const el = document.getElementById(id); const v = parseFloat(String(el.value).replace(/,/g, '').replace(/\(บาท\)/g, '')); return isFinite(v) ? v : 0; };
 
-/* ---------- ตัวเลขแบบมีเครื่องหมายคั่นหลักพัน (เฉพาะช่องเงิน) ---------- */
+/* ---------- ตัวเลขแบบมีเครื่องหมายคั่นหลักพัน + หน่วย “(บาท)” ต่อท้าย (เฉพาะช่องเงิน) ---------- */
 const MONEY_IDS = ['price', 'install', 'salvage', 'rent', 'maint'];
+const MONEY_SUFFIX = ' (บาท)';
 function fmtThousands(v) {
   const s = String(v == null ? '' : v).trim();
   if (!/^-?\d/.test(s)) return s;
@@ -1349,21 +1350,24 @@ function fmtThousands(v) {
   const dec = parts.length > 1 ? '.' + parts[1].replace(/\D/g, '') : '';
   return neg + int.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + dec;
 }
+function fmtMoney(v) {
+  return fmtThousands(v) + MONEY_SUFFIX;
+}
 function setVal(id, v) {
   const el = document.getElementById(id);
   if (!el) return;
-  el.value = MONEY_IDS.indexOf(id) >= 0 ? fmtThousands(v) : v;
+  el.value = MONEY_IDS.indexOf(id) >= 0 ? fmtMoney(v) : v;
 }
 function bindMoneyInputs() {
   MONEY_IDS.forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     el.addEventListener('input', () => {
-      const pos = el.selectionStart;
-      const before = el.value.length;
-      el.value = fmtThousands(el.value);
-      const diff = el.value.length - before;
-      try { el.setSelectionRange(pos + diff, pos + diff); } catch (e) { /* ignore */ }
+      /* กันหน่วย “(บาท)” ไว้ท้ายช่องเสมอ — ผู้ใช้พิมพ์เฉพาะตัวเลข */
+      const raw = String(el.value).replace(/[^0-9.\-]/g, '');
+      el.value = fmtMoney(raw);
+      const caret = el.value.length - MONEY_SUFFIX.length;
+      try { el.setSelectionRange(caret, caret); } catch (e) { /* ignore */ }
     });
   });
 }
