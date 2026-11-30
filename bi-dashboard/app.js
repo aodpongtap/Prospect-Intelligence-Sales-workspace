@@ -704,6 +704,8 @@
   /* ===== Summary — หน้าแรก สรุปสำหรับผู้บริหาร ===== */
   function pageSummary(rs) {
     const sum = (arr, f) => arr.reduce((a, d) => a + (d[f] || 0), 0);
+    /* Rev.Total / Total Unit ตามสูตร .pbix = เฉพาะสถานะ 1.Done / 2.Pending / 3.Cancel (ว่างไม่นับ) */
+    const three = d => d.status3 === '1.Done' || d.status3 === '2.Pending' || d.status3 === '3.Cancel';
     const now = new Date();
     const parts = String(S.period || '').split('-').map(Number);
     const yy = parts[0] || now.getFullYear(), mm = parts[1] || (now.getMonth() + 1);
@@ -714,7 +716,8 @@
     const left = Math.max(dim - elapsed, 0);
     const pctMonth = Math.round(elapsed / dim * 100);
 
-    const so = rs.length, rev = sum(rs, 'revenue'), units = sum(rs, 'units');
+    const validRows = rs.filter(three);
+    const so = rs.length, rev = sum(validRows, 'revenue'), units = sum(validRows, 'units');
     const nD = rs.filter(d => d.status3 === '1.Done').length;
     const nP = rs.filter(d => d.status3 === '2.Pending').length;
     const nC = rs.filter(d => d.status3 === '3.Cancel').length;
@@ -725,12 +728,14 @@
     /* เดือนก่อนหน้า เพื่อเทียบ */
     const pm = (mm === 1) ? { y: yy - 1, m: 12 } : { y: yy, m: mm - 1 };
     const prev = monthRowsOf(pm.y * 100 + pm.m);
-    const pSo = prev.length, pRev = sum(prev, 'revenue'), pUnit = sum(prev, 'units');
+    const prevValid = prev.filter(three);
+    const pSo = prev.length, pRev = sum(prevValid, 'revenue'), pUnit = sum(prevValid, 'units');
     const pD = prev.filter(d => d.status3 === '1.Done').length;
     const pC = prev.filter(d => d.status3 === '3.Cancel').length;
     /* เทียบแบบวันต่อวัน: เดือนก่อนนับถึงวันที่เท่ากัน (elapsed) */
     const prevTD = prev.filter(d => d.dateSO instanceof Date && !isNaN(d.dateSO) && d.dateSO.getDate() <= elapsed && matchXf(d));
-    const pTSo = prevTD.length, pTRev = sum(prevTD, 'revenue'), pTUnit = sum(prevTD, 'units');
+    const prevTDValid = prevTD.filter(three);
+    const pTSo = prevTD.length, pTRev = sum(prevTDValid, 'revenue'), pTUnit = sum(prevTDValid, 'units');
     const pTD = prevTD.filter(d => d.status3 === '1.Done').length;
     const pTC = prevTD.filter(d => d.status3 === '3.Cancel').length;
     const dl = (a, b) => (b ? (a - b) / b * 100 : null);
@@ -760,10 +765,12 @@
     /* Top ทีม / กลุ่มสินค้า / พื้นที่ */
     const tm = new Map(), gm = new Map(), am = new Map();
     rs.forEach(d => {
-      const t = d.team || '(ไม่ระบุ)';
-      tm.set(t, (tm.get(t) || 0) + (d.revenue || 0));
-      const g = d.group || '(ไม่ระบุ)';
-      gm.set(g, (gm.get(g) || 0) + (d.units || 0));
+      if (three(d)) {
+        const t = d.team || '(ไม่ระบุ)';
+        tm.set(t, (tm.get(t) || 0) + (d.revenue || 0));
+        const g = d.group || '(ไม่ระบุ)';
+        gm.set(g, (gm.get(g) || 0) + (d.units || 0));
+      }
       const a = d.gbkk || '(ไม่ระบุ)';
       am.set(a, (am.get(a) || 0) + 1);
     });
@@ -783,9 +790,10 @@
     const statOf = k => {
       const list = monthRowsOf(Number(String(k).replace('-', '')))
         .filter(d => d.dateSO instanceof Date && !isNaN(d.dateSO) && d.dateSO.getDate() <= elapsed && matchXf(d));
-      const n = list.length, rv = sum(list, 'revenue');
+      const v3 = list.filter(three);
+      const n = list.length, rv = sum(v3, 'revenue');
       return {
-        so: n, rev: rv, unit: sum(list, 'units'),
+        so: n, rev: rv, unit: sum(v3, 'units'),
         done: list.filter(d => d.status3 === '1.Done').length,
         canc: list.filter(d => d.status3 === '3.Cancel').length,
         avg: n ? rv / n : 0
@@ -1002,7 +1010,8 @@
       list.forEach(d => {
         const k = keyFn(d);
         const o = m.get(k) || { so: 0, units: 0, rev: 0 };
-        o.so += 1; o.units += d.units || 0; o.rev += d.revenue || 0;
+        o.so += 1;
+        if (three(d)) { o.units += d.units || 0; o.rev += d.revenue || 0; }
         m.set(k, o);
       });
       return m;
@@ -1028,9 +1037,9 @@
         '<th>' + (field === 'so' ? 'ทีม' : 'สินค้า') + '</th><th class="num">' + esc(mthLabel(curKeyM)) + '</th>' +
         '<th class="num">' + esc(mthLabel(c1)) + '</th><th class="num">Diff</th></tr></thead><tbody>' + body + '</tbody></table></div></div>';
     };
-    const curU = curMtd.reduce((a, d) => a + (d.units || 0), 0);
-    const prevU = prevMtd.reduce((a, d) => a + (d.units || 0), 0);
-    const curR = sum(curMtd, 'revenue'), prevR = sum(prevMtd, 'revenue');
+    const curU = curMtd.reduce((a, d) => a + (three(d) ? (d.units || 0) : 0), 0);
+    const prevU = prevMtd.reduce((a, d) => a + (three(d) ? (d.units || 0) : 0), 0);
+    const curR = sum(curMtd.filter(three), 'revenue'), prevR = sum(prevMtd.filter(three), 'revenue');
     const cmpTile = (label, a, b, fmt) => {
       const dv = a - b;
       const cls = Math.abs(dv) < 0.005 ? 'flat' : dv > 0 ? 'up' : 'down';
@@ -1548,6 +1557,7 @@
 
   function pageEstimate(rs) {
     const sum = (arr, f) => arr.reduce((a, d) => a + (d[f] || 0), 0);
+    const three = d => d.status3 === '1.Done' || d.status3 === '2.Pending' || d.status3 === '3.Cancel';
     const now = new Date();
     const parts = String(S.period || '').split('-').map(Number);
     const yy = parts[0] || now.getFullYear(), mm = parts[1] || (now.getMonth() + 1);
@@ -1557,14 +1567,16 @@
     const elapsed = Math.min(dim, Math.max(1, isCur ? Math.max(now.getDate(), maxDay) : dim));
     const left = dim - elapsed;
 
-    const so = rs.length, rev = sum(rs, 'revenue'), units = sum(rs, 'units');
+    const validRows = rs.filter(three);
+    const so = rs.length, rev = sum(validRows, 'revenue'), units = sum(validRows, 'units');
     const rateSo = so / elapsed, rateRev = rev / elapsed, rateUnit = units / elapsed;
     const fcSo = Math.round(rateSo * dim), fcRev = rateRev * dim, fcUnit = Math.round(rateUnit * dim);
 
     /* เดือนก่อนหน้า เพื่อเทียบ */
     const pm = (mm === 1) ? { y: yy - 1, m: 12 } : { y: yy, m: mm - 1 };
     const prevRows = monthRowsOf(pm.y * 100 + pm.m);
-    const prevSo = prevRows.length, prevRev = sum(prevRows, 'revenue'), prevUnits = sum(prevRows, 'units');
+    const prevValid = prevRows.filter(three);
+    const prevSo = prevRows.length, prevRev = sum(prevValid, 'revenue'), prevUnits = sum(prevValid, 'units');
     const delta = (a, b) => (b ? ((a - b) / b * 100) : 0);
 
     /* ข้อมูลรายวันแยกสถานะ + ประมาณการ */
