@@ -55,6 +55,28 @@
       });
   }
 
+  function generate(prompt) {
+    var s = getSession();
+    if (!s || !s.token) return Promise.reject(new Error('กรุณาเข้าสู่ระบบใหม่'));
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ api: '1', action: 'gemini', token: s.token, prompt: String(prompt || '') }),
+      cache: 'no-store'
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var result;
+        try { result = JSON.parse(text); }
+        catch (e) { throw new Error('รูปแบบข้อมูลจาก Gemini API ไม่ถูกต้อง'); }
+        if (!response.ok || !result || !result.ok) throw new Error((result && result.error) || 'วิเคราะห์ด้วย Gemini ไม่สำเร็จ');
+        return result.text;
+      });
+    }).catch(function (error) {
+      if (error && error.message && error.message !== 'Failed to fetch') throw error;
+      throw new Error('เชื่อมต่อ Gemini ไม่ได้ กรุณาตรวจสอบ Apps Script และการตั้งค่า API');
+    });
+  }
+
   /* ---------- session (เก็บในเครื่อง) ---------- */
   function getSession() {
     try {
@@ -330,6 +352,7 @@
     ],
     defaultPassword: 'Tsr@2026',
     api: API,
+    generate: generate,
     seed: function () { return loadUsers().catch(function () { return []; }); },
     login: login,
     logout: function () { clearSession(); return Promise.resolve({ ok: true }); },

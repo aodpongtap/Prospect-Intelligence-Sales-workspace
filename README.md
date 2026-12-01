@@ -145,3 +145,14 @@ clasp update-deployment <deployment-id> -V <version>
 - Script ID: `1lkYiKjFqgjKO7gCDGgxaJuk8A5PIxcKbYsqJxDsdHrfpPOfGC5bXH8NV`
 - เจ้าของ: **aodpongtaptsr@gmail.com** (บัญชีเดียว)
 - ต้องเปิด Google Apps Script API ที่ https://script.google.com/home/usersettings ก่อนใช้ clasp
+
+## Gemini API
+
+หน้า **AI Prompts** ส่ง Prompt ไปยัง Gemini ผ่าน Apps Script หลังผู้ใช้ล็อกอินเท่านั้น ตัว API key อยู่ฝั่ง Apps Script และไม่ถูกฝังในเว็บหรือเก็บใน repository; แต่ละบัญชีเรียกได้สูงสุด 5 ครั้งต่อนาที
+
+1. สร้าง API key ใน Google AI Studio: https://aistudio.google.com/app/apikey
+2. ใน Apps Script Editor เปิด **Project Settings → Script Properties** แล้วเพิ่ม `GEMINI_API_KEY` พร้อมค่า key (อย่าใส่ key ในไฟล์โค้ดหรือส่งในแชต)
+3. กด `clasp push --force` และ deploy Apps Script เป็น version ใหม่ตามขั้นตอนด้านบน โดย scope `script.external_request` จะขออนุญาตเรียก Gemini ตอนรันครั้งแรก
+4. ที่หน้า AI Prompts กด **วิเคราะห์ด้วย Gemini** หรือ **ร่างด้วย Gemini**
+
+ตั้ง `GEMINI_MODEL` ใน Script Properties ได้หากต้องการเปลี่ยนโมเดล; ค่าเริ่มต้นคือ `gemini-2.5-flash` ข้อมูลใน Prompt จะถูกส่งไปยัง Google Gemini API เพื่อสร้างคำตอบ

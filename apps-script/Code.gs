@@ -92,6 +92,7 @@ function apiResponse_(p) {
     else if (action === 'whoami') out = whoAmI_(p.token);
     else if (action === 'installBackup') out = installBackupApi_(p.token);
     else if (action === 'backupInfo') out = backupInfoApi_(p.token);
+    else if (action === 'gemini') out = generateGemini_(p.token, p.prompt);
     else if (action === 'deals') out = getDeals(p.token);
     else if (action === 'addDeal') out = addDeal(p.token, p.name, p.customer, p.value, p.stage, p.probability, p.close, p.nextAction, p.status);
     else if (action === 'deleteDeal') out = deleteDeal(p.token, p.id);
@@ -105,10 +106,77 @@ function apiResponse_(p) {
 }
 
 function doPost(e) {
-  // เผื่อเรียกแบบ POST form-encoded
+  // รองรับทั้ง form-encoded และ JSON body โดยไม่ส่ง prompt ผ่าน URL
   var p = (e && e.parameter) || {};
+  if (e && e.postData && e.postData.contents) {
+    try {
+      var body = JSON.parse(e.postData.contents);
+      Object.keys(body || {}).forEach(function (key) { p[key] = body[key]; });
+    } catch (err) {
+      return ContentService.createTextOutput(JSON.stringify({ ok: false, error: 'รูปแบบคำขอไม่ถูกต้อง' }))
+        .setMimeType(ContentService.MimeType.JSON);
+    }
+  }
   p.api = '1';
   return apiResponse_(p);
+}
+
+function generateGemini_(token, prompt) {
+  var s = session_(token);
+  if (!s) return { ok: false, error: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบใหม่' };
+  if (typeof prompt !== 'string' || !prompt.trim()) return { ok: false, error: 'ไม่พบ Prompt สำหรับวิเคราะห์' };
+  if (prompt.length > 30000) return { ok: false, error: 'Prompt ยาวเกินกำหนด (สูงสุด 30,000 ตัวอักษร)' };
+
+  var props = PropertiesService.getScriptProperties();
+  var apiKey = props.getProperty('GEMINI_API_KEY');
+  if (!apiKey) return { ok: false, error: 'ยังไม่ได้ตั้งค่า GEMINI_API_KEY ใน Apps Script Script Properties' };
+
+  var minute = Math.floor(Date.now() / 60000);
+  var userHash = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(s.email || ''))).slice(0, 20);
+  var cache = CacheService.getScriptCache();
+  var rateKey = 'gemini_' + userHash + '_' + minute;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(1000)) return { ok: false, error: 'ระบบกำลังใช้งาน กรุณาลองใหม่อีกครั้ง' };
+  try {
+    var used = Number(cache.get(rateKey) || 0);
+    if (used >= 5) return { ok: false, error: 'ใช้งาน Gemini ครบ 5 ครั้งต่อนาทีแล้ว กรุณารอสักครู่' };
+    cache.put(rateKey, String(used + 1), 90);
+  } finally {
+    lock.releaseLock();
+  }
+
+  var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  if (!/^[A-Za-z0-9._-]{1,80}$/.test(model)) return { ok: false, error: 'ค่า GEMINI_MODEL ไม่ถูกต้อง' };
+  var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
+  try {
+    var response = UrlFetchApp.fetch(endpoint, {
+      method: 'post',
+      contentType: 'application/json',
+      headers: { 'x-goog-api-key': apiKey },
+      payload: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.3, maxOutputTokens: 4096 }
+      }),
+      muteHttpExceptions: true
+    });
+    var status = response.getResponseCode();
+    var data = JSON.parse(response.getContentText() || '{}');
+    if (status < 200 || status >= 300) {
+      var detail = data.error && data.error.message ? String(data.error.message) : 'HTTP ' + status;
+      return { ok: false, error: 'Gemini API: ' + detail.slice(0, 300) };
+    }
+    var parts = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts || [];
+    var text = parts.map(function (part) { return part.text || ''; }).join('').trim();
+    if (!text) return { ok: false, error: 'Gemini ไม่ส่งข้อความกลับมา กรุณาลองใหม่' };
+    return { ok: true, text: text };
+  } catch (err) {
+    return { ok: false, error: 'เชื่อมต่อ Gemini ไม่สำเร็จ: ' + String(err && err.message || err).slice(0, 240) };
+  }
+}
+
+function authorizeGemini() {
+  var response = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/', { muteHttpExceptions: true });
+  Logger.log('External request permission granted; HTTP ' + response.getResponseCode());
 }
 
 function handleGet_(e) {
