@@ -145,7 +145,7 @@ function generateGemini_(token, prompt) {
     lock.releaseLock();
   }
 
-  var model = props.getProperty('GEMINI_MODEL') || 'gemini-2.5-flash';
+  var model = props.getProperty('GEMINI_MODEL') || 'gemini-3.8-flash';
   if (!/^[A-Za-z0-9._-]{1,80}$/.test(model)) return { ok: false, error: 'ค่า GEMINI_MODEL ไม่ถูกต้อง' };
   var endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
   try {

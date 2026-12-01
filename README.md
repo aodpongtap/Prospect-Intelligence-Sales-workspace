@@ -155,4 +155,4 @@ clasp update-deployment <deployment-id> -V <version>
 3. กด `clasp push --force` และ deploy Apps Script เป็น version ใหม่ตามขั้นตอนด้านบน โดย scope `script.external_request` จะขออนุญาตเรียก Gemini ตอนรันครั้งแรก
 4. ที่หน้า AI Prompts กด **วิเคราะห์ด้วย Gemini** หรือ **ร่างด้วย Gemini**
 
-ตั้ง `GEMINI_MODEL` ใน Script Properties ได้หากต้องการเปลี่ยนโมเดล; ค่าเริ่มต้นคือ `gemini-2.5-flash` ข้อมูลใน Prompt จะถูกส่งไปยัง Google Gemini API เพื่อสร้างคำตอบ
+ตั้ง `GEMINI_MODEL` ใน Script Properties ได้หากต้องการเปลี่ยนโมเดล; ค่าเริ่มต้นคือ `gemini-3.8-flash` ข้อมูลใน Prompt จะถูกส่งไปยัง Google Gemini API เพื่อสร้างคำตอบ
