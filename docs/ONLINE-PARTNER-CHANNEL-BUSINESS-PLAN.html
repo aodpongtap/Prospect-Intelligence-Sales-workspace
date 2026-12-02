@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Business Plan · Online Partner Distribution Channel (90-Day Pilot)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#0B2C59; --blue:#1675D1; --cyan:#29B6E0; --teal:#0E9384; --green:#12805C;
+    --ink:#17233A; --muted:#64748B; --line:#E3EAF3; --bg:#F5F8FC; --card:#fff; --soft:#EAF1FB;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Prompt",sans-serif;font-size:14px;line-height:1.65}
+  .wrap{max-width:920px;margin:0 auto;padding:28px 20px 80px}
+  h1,h2,h3{margin:0;color:var(--navy);line-height:1.3}
+  p{margin:6px 0}
+  .muted{color:var(--muted)}
+
+  /* hero */
+  .hero{background:linear-gradient(135deg,var(--navy) 0%,#123B7A 60%,#0E4B8C 100%);color:#fff;border-radius:20px;padding:44px 40px;position:relative;overflow:hidden;margin-bottom:22px}
+  .hero::after{content:"";position:absolute;right:-60px;top:-60px;width:260px;height:260px;border-radius:50%;background:rgba(41,182,224,.18)}
+  .hero .tag{display:inline-block;background:rgba(41,182,224,.22);color:#9FE4F7;border-radius:999px;padding:5px 14px;font-size:12px;letter-spacing:.04em;margin-bottom:16px}
+  .hero h1{color:#fff;font-size:34px;margin-bottom:8px}
+  .hero .sub{color:#B8CDE8;font-size:17px}
+  .hero .meta{margin-top:18px;display:flex;gap:10px;flex-wrap:wrap}
+  .hero .meta span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:5px 13px;font-size:12px;color:#D7E5F5}
+
+  /* section */
+  section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px;margin-bottom:18px;box-shadow:0 6px 22px rgba(16,24,40,.05)}
+  section h2{font-size:21px;display:flex;align-items:center;gap:10px}
+  section h2 .n{width:30px;height:30px;border-radius:9px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:14px;flex:0 0 30px}
+  section .lead{color:var(--muted);margin:6px 0 16px;font-size:13.5px}
+
+  .grid{display:grid;gap:12px}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}.g5{grid-template-columns:repeat(5,1fr)}
+  @media(max-width:720px){.g2,.g3,.g4,.g5{grid-template-columns:repeat(2,1fr)}}
+  .hero .logo-chip{position:absolute;top:20px;right:26px;background:#fff;border-radius:10px;padding:7px 13px;z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.28)}
+  .hero .logo-chip img{height:26px;display:block}
+  .prod{position:relative;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+  .prod img{width:100%;height:92px;object-fit:contain;border-radius:8px;background:#fff}
+  .prod .nm{font-size:11.5px;font-weight:600;color:var(--navy);margin-top:6px;min-height:30px}
+  .prod .pc{font-size:13px;font-weight:700;color:var(--blue)}
+  .prod .hero-tag{position:absolute;top:8px;left:8px;background:var(--blue);color:#fff;font-size:9.5px;font-weight:600;border-radius:6px;padding:2px 7px;z-index:2}
+  .prod .fit{font-size:10.5px;margin-top:3px;color:var(--teal);font-weight:500}
+
+  .stat{background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+  .stat b{display:block;font-size:26px;color:var(--blue);line-height:1.2}
+  .stat span{font-size:12px;color:var(--muted)}
+
+  .tier{border:1.5px solid var(--line);border-radius:14px;padding:16px;position:relative;overflow:hidden}
+  .tier::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px}
+  .tier.t1::before{background:var(--blue)}.tier.t2::before{background:var(--teal)}.tier.t3::before{background:var(--green)}
+  .tier .lv{font-weight:600;color:var(--navy)}
+  .tier .cc{font-size:26px;font-weight:700;color:var(--blue)}
+  .tier.t2 .cc{color:var(--teal)}.tier.t3 .cc{color:var(--green)}
+  .tier .cd{font-size:12px;color:var(--muted)}
+
+  /* flow */
+  .flow{display:flex;align-items:stretch;gap:10px;flex-wrap:wrap}
+  .flow .st{flex:1;min-width:150px;background:var(--soft);border:1px dashed #B9CCE8;border-radius:12px;padding:14px;text-align:center;font-size:13px}
+  .flow .st b{display:block;color:var(--navy);font-size:14px}
+  .flow .arr{align-self:center;color:var(--cyan);font-size:20px;font-weight:700}
+
+  /* timeline */
+  .tl{display:grid;gap:12px}
+  .tl .ph{display:flex;gap:14px;align-items:flex-start}
+  .tl .dot{width:34px;height:34px;border-radius:50%;background:var(--blue);color:#fff;display:grid;place-items:center;font-weight:600;flex:0 0 34px}
+  .tl .ph:nth-child(2) .dot{background:var(--teal)}.tl .ph:nth-child(3) .dot{background:var(--green)}
+  .tl .tx b{color:var(--navy)}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{background:var(--navy);color:#fff;text-align:left;padding:9px 12px;font-weight:500}
+  td{padding:9px 12px;border-bottom:1px solid var(--line)}
+  tr:nth-child(even) td{background:var(--bg)}
+
+  .go{border:1.5px solid var(--green);background:#EFFAF3;border-radius:14px;padding:16px}
+  .no{border:1.5px solid #F4B8B8;background:#FDF1F1;border-radius:14px;padding:16px}
+  .go h3{color:var(--green)}.no h3{color:#B42318}
+  ul{margin:6px 0;padding-left:20px}
+  li{margin:4px 0}
+
+  footer{text-align:center;color:var(--muted);font-size:12px;margin-top:8px}
+  @page{size:A4;margin:12mm 10mm}
+  @media print{
+    body{background:#fff}
+    section,.hero{box-shadow:none;break-inside:avoid}
+    .wrap{max-width:100%;padding:0}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="hero">
+    <div class="logo-chip"><img src="assets/safe/logo.png" alt="SAFE"></div>
+    <span class="tag">BUSINESS PLAN</span>
+    <h1>Online Partner Distribution Channel</h1>
+    <div class="sub">เปิดช่องทางจำหน่ายออนไลน์ผ่านคู่ค้า · 90-Day Pilot</div>
+    <div class="meta">
+      <span>📅 2026-12-01 → 2027-02-28</span>
+      <span>🏷 ระยะเวลา 90 วัน</span>
+      <span>🎯 North Star: Active Partners + Repeat Rate</span>
+    </div>
+  </div>
+
+  <section>
+    <h2><span class="n">1</span> หลักคิดของแผน</h2>
+    <p class="lead">ไม่ใช่แค่เปิดหน้าเว็บ แต่คือการสร้าง <b>ลูปที่คู่ค้าได้ยอดขาย → ระบบได้ข้อมูล → คู่ค้าได้ค่าคอมมิชชันเร็ว → อยากขายต่อ</b></p>
+    <p>ตัวชี้ขาดความสำเร็จไม่ใช่ "ยอดขายรวม" อย่างเดียว แต่เป็น <b>อัตราการกลับมาขายซ้ำของคู่ค้า (Repeat Rate)</b> เพราะนั่นคือสัญญาณว่าโมเดล "ยั่งยืน" ได้</p>
+  </section>
+
+  <section>
+    <h2><span class="n">2</span> โจทย์และโอกาส</h2>
+    <p class="lead">ทำไมต้องทำตอนนี้</p>
+    <div class="grid g2">
+      <div>
+        <h3>ปัญหาเดิม</h3>
+        <p class="muted">ยอดขายพึ่งพาทีม TSR ภายในเป็นหลัก → กำลังขายถูกจำกัดด้วยจำนวนคนและเวลาทำงาน</p>
+      </div>
+      <div>
+        <h3>โอกาส</h3>
+        <p class="muted">คู่ค้าออนไลน์ (เพจ / อินฟลูฯ / เว็บ) มี <b>traffic ของตัวเอง</b> ที่เราเข้าไม่ถึง — ต้นทุนหาลูกค้าต่ำกว่าโฆษณาตรง</p>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">3</span> โมเดลช่องทาง</h2>
+    <p class="lead">3 ขั้นตอนง่าย ๆ ที่คู่ค้าทำได้ทันที</p>
+    <div class="flow">
+      <div class="st"><b>① ได้ลิงก์ส่วนตัว</b>ลิงก์ / โค้ดเฉพาะคน</div>
+      <div class="arr">→</div>
+      <div class="st"><b>② โพสต์ / แชร์</b>ลูกค้าซื้อผ่านลิงก์</div>
+      <div class="arr">→</div>
+      <div class="st"><b>③ ได้ค่าคอมฯ ไว</b>จ่าย 7–14 วัน เห็นยอดเรียลไทม์</div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">4</span> เป้าหมาย 90 วัน (KPI)</h2>
+    <p class="lead">North Star = Active Partners + Repeat Rate</p>
+    <table>
+      <tr><th>KPI</th><th>D30</th><th>D60</th><th>D90</th></tr>
+      <tr><td>คู่ค้าสมัคร (สะสม)</td><td>10</td><td>25</td><td>40</td></tr>
+      <tr><td>Active Partners (ขายได้ ≥1 ดีล)</td><td>3</td><td>10</td><td>18</td></tr>
+      <tr><td>ดีลจากช่องทาง</td><td>5</td><td>30</td><td>80</td></tr>
+      <tr><td><b>Partner Repeat Rate</b></td><td>—</td><td>≥30%</td><td><b>≥50%</b></td></tr>
+      <tr><td>จ่ายคอมฯ ตรงเวลา</td><td>100%</td><td>100%</td><td>100%</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="n">5</span> โปรแกรมคู่ค้า (Tiering)</h2>
+    <p class="lead">เลื่อนขั้นอัตโนมัติเมื่อถึงเกณฑ์</p>
+    <div class="grid g3">
+      <div class="tier t1"><div class="lv">🥉 Partner</div><div class="cc">10%</div><div class="cd">สมัครใหม่ · ลิงก์ + แดชบอร์ด</div></div>
+      <div class="tier t2"><div class="lv">🥈 Silver</div><div class="cc">13%</div><div class="cd">≥ 5 ดีล/เดือน · +โบนัส +สื่อ</div></div>
+      <div class="tier t3"><div class="lv">🥇 Gold</div><div class="cc">16%</div><div class="cd">≥ 20 ดีล/เดือน · +สิทธิพิเศษ</div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">⭐</span> สินค้าเด่น — เครื่องกรองน้ำ</h2>
+    <p class="lead">รูปและราคาจริงจาก www.safe1210.com · จัดระดับความเหมาะกับการขาย B2B2C ออนไลน์</p>
+
+    <div class="grid g3">
+      <div class="prod"><span class="hero-tag">ตัวชูโรง</span><img src="assets/safe/flip8.jpg" alt="Flip 8plus"><div class="nm">Flip 8plus</div><div class="pc">฿4,200</div><div class="fit">⭐⭐⭐ เหมาะมาก</div></div>
+      <div class="prod"><img src="assets/safe/i-life.png" alt="I-Life"><div class="nm">I-Life</div><div class="pc">฿2,100</div><div class="fit">⭐⭐⭐ เหมาะมาก</div></div>
+      <div class="prod"><img src="assets/safe/uv-alkaline.png" alt="UV Alkaline"><div class="nm">UV Alkaline</div><div class="pc">฿4,790</div><div class="fit">⭐⭐ เหมาะ</div></div>
+      <div class="prod"><img src="assets/safe/uf-alkaline.png" alt="UF Alkaline"><div class="nm">UF Alkaline</div><div class="pc">฿3,990</div><div class="fit">⭐⭐ เหมาะ</div></div>
+      <div class="prod"><img src="assets/safe/flip.png" alt="ฟลิป"><div class="nm">ฟลิป (ไส้กรอง)</div><div class="pc">฿690</div><div class="fit">⭐⭐ เหมาะ · impulse</div></div>
+      <div class="prod"><img src="assets/safe/duo1.png" alt="DUO1 RO"><div class="nm">DUO1 RO</div><div class="pc">฿7,500</div><div class="fit">⭐ ต้องติดตั้ง</div></div>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:12px">⭐⭐⭐ ขายออนไลน์ง่าย ไม่ต้องช่าง · ⭐⭐ ขายได้ มี support เบา · ⭐ ticket สูง/ต้องติดตั้ง เหมาะเป็น upsell</p>
+  </section>
+
+  <section>
+    <h2><span class="n">⭐</span> Product Strategy · Hero SKU</h2>
+    <p class="lead">Flip 8plus = ตัวชูโรง · I-Life = ตัวเปิดตลาด · เริ่มจาก SKU ที่ขายง่าย ต่อยอด Portfolio</p>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start">
+      <div style="flex:1;min-width:230px;background:var(--soft);border:1.5px solid var(--blue);border-radius:14px;padding:16px;text-align:center">
+        <img src="assets/safe/flip8.jpg" alt="Flip 8plus" style="width:100%;max-width:260px;border-radius:10px;background:#fff">
+        <h3 style="margin-top:12px">🥇 ตัวชูโรง — Flip 8plus</h3>
+        <div style="font-size:26px;font-weight:700;color:var(--blue)">฿4,200</div>
+        <ul style="text-align:left;margin:8px 0 0">
+          <li>ไม่ต้องใช้ไฟฟ้า — จัดส่ง/ติดตั้งง่ายสุด</li>
+          <li>ดีไซน์มินิมอล เหมาะคอนโด / หอพัก</li>
+          <li>กรอง 4 ขั้นตอน · ทำคอนเทนต์ง่าย</li>
+        </ul>
+      </div>
+      <div style="flex:1.4;min-width:250px">
+        <div class="grid" style="gap:10px">
+          <div class="tier t1"><div class="lv">ENTRY · 2,000–3,000 THB</div><div class="cc">I-Life ฿2,100</div><div class="cd">ตัวเปิดตลาด · ราคาต่ำ สร้าง Repeat</div></div>
+          <div class="tier t2"><div class="lv">CORE / UPSELL · 5,000–10,000 THB</div><div class="cc">DUO1 RO ฿7,500</div><div class="cd">Lite plus ฿5,490 · Activ UF ฿6,500 · SURE Bright ฿7,900</div></div>
+          <div class="tier t3"><div class="lv">PREMIUM · 10,000–20,000 THB</div><div class="cc">UF Beyond ฿12,900</div><div class="cd">UF Mine ฿11,900 · UF Beyond 0.01 ฿12,900</div></div>
+        </div>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:12px;font-size:12px">เกณฑ์เลือก Hero: ขายง่าย · Margin เหมาะ Partner · จัดส่ง/ติดตั้งง่าย · Warranty พร้อม · SKU ชัดเจน</p>
+  </section>
+
+  <section>
+    <h2><span class="n">6</span> แผนดำเนินงาน 90 วัน</h2>
+    <p class="lead">3 Sprints · Foundation → Activation → Scale</p>
+    <div class="tl">
+      <div class="ph"><div class="dot">1</div><div class="tx"><b>เดือนแรก — Foundation</b><br><span class="muted">สร้างระบบ Ref Code + Onboarding + Commission Engine, หาคู่ค้า 10 รายแรก</span></div></div>
+      <div class="ph"><div class="dot">2</div><div class="tx"><b>เดือนสอง — Activation</b><br><span class="muted">Partner Dashboard, จ่ายคอมฯ รอบแรกตรงเวลา, ขยายเป็น 25 ราย</span></div></div>
+      <div class="ph"><div class="dot">3</div><div class="tx"><b>เดือนสาม — Scale &amp; Decide</b><br><span class="muted">วิเคราะห์ Retention, ปรับ tier, Automate, ตัดสิน Go/No-Go</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2><span class="n">7</span> Unit Economics (สมมติฐาน)</h2>
+    <p class="lead">Contribution ต่อดีล = AOV × (Margin% − Commission%)</p>
+    <div class="grid g4">
+      <div class="stat"><b>฿30,000</b><span>AOV เฉลี่ย</span></div>
+      <div class="stat"><b>35%</b><span>Gross Margin</span></div>
+      <div class="stat"><b>13%</b><span>Commission เฉลี่ย</span></div>
+      <div class="stat"><b>฿6,600</b><span>กำไรต่อดีล</span></div>
+    </div>
+    <p class="muted" style="margin-top:12px">Break-even คู่ค้า 1 ราย ≈ ฿3,000 (Onboarding) → คุ้มทุนเมื่อคู่ค้าขายได้ <b>1 ดีล</b></p>
+  </section>
+
+  <section>
+    <h2><span class="n">8</span> ความเสี่ยงหลัก &amp; แผนรับมือ</h2>
+    <table>
+      <tr><th>ความเสี่ยง</th><th>แผนรับมือ</th></tr>
+      <tr><td>คู่ค้าขายแค่ช่วงแรกแล้วเงียบ</td><td>เทรนนิ่ง + สื่อสำเร็จรูป + bonus ต่อเนื่อง</td></tr>
+      <tr><td>ข้อพิพาทเรื่องยอด / commission</td><td>Ref Code ชัดเจน + Dashboard โปร่งใส + ระบบอุทธรณ์</td></tr>
+      <tr><td>คู่ค้าขายราคาต่ำกว่าท้องตลาด</td><td>กำหนด MAP ในเงื่อนไขคู่ค้า</td></tr>
+      <tr><td>ยอดทับซ้อนกับทีม TSR</td><td>แยก saleId/channel ของ partner ชัดเจน</td></tr>
+      <tr><td>ข้อมูลลูกค้ารั่ว</td><td>จำกัดสิทธิ์ + NDA + แบ่ง scope</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2><span class="n">9</span> เกณฑ์ตัดสิน Go / No-Go (จบ D90)</h2>
+    <div class="grid g2">
+      <div class="go">
+        <h3>✅ GO — ขยายต่อ (เข้า ≥3 ข้อ)</h3>
+        <ul>
+          <li>Active Partners ≥ 18 ราย</li>
+          <li>Repeat Rate ≥ 50%</li>
+          <li>จ่ายคอมฯ ตรงเวลา 100%</li>
+          <li>Contribution > 0</li>
+          <li>คู่ค้า Gold ≥ 2 ราย</li>
+        </ul>
+      </div>
+      <div class="no">
+        <h3>❌ NO-GO — พับ / ปรับใหม่</h3>
+        <ul>
+          <li>Active Partners &lt; 5 ราย หรือ</li>
+          <li>Contribution ติดลบ 2 เดือนติด</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer>Online Partner Distribution Channel · 90-Day Pilot · จัดทำ 2026-11-30 · เอกสารฉบับเต็ม: docs/partner-channel/</footer>
+</div>
+</body>
+</html>
