@@ -106,7 +106,7 @@
     </aside>
     <main class="main">
       <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="mobileMenu" aria-label="เปิดเมนู"><i class="fa-solid fa-bars"></i></button><span class="breadcrumb">Workspace <i class="fa-solid fa-chevron-right" style="font-size:8px;margin:0 6px"></i> <span id="crumbName">Dashboard</span></span></div>
-        <div class="top-actions"><div class="notif-wrap"><button class="icon-btn" id="notificationBtn" title="การแจ้งเตือน"><i class="fa-regular fa-bell"></i><span class="badge-dot" id="notifDot"></span></button><div class="notif-panel" id="notifPanel"></div></div><div class="profile"><div class="avatar" id="avatar">HS</div><div class="profile-copy"><strong id="meName">AE Lead</strong><small id="meRole">Administrator</small></div></div></div>
+        <div class="top-actions"><button class="icon-btn" id="helpBtn" title="คู่มือการใช้งาน"><i class="fa-solid fa-book"></i></button><div class="notif-wrap"><button class="icon-btn" id="notificationBtn" title="การแจ้งเตือน"><i class="fa-regular fa-bell"></i><span class="badge-dot" id="notifDot"></span></button><div class="notif-panel" id="notifPanel"></div></div><div class="profile"><div class="avatar" id="avatar">HS</div><div class="profile-copy"><strong id="meName">AE Lead</strong><small id="meRole">Administrator</small></div></div></div>
       </header>
       <div id="scopeBar" style="display:none"></div>
       <section class="content" id="content"></section>
@@ -187,6 +187,28 @@
       .catch(function () {
         throw new Error('เชื่อมต่อ Google Sheets ไม่ได้ กรุณาตรวจสอบสิทธิ์ที่ Apps Script');
       });
+  }
+
+  function generate(prompt) {
+    var s = getSession();
+    if (!s || !s.token) return Promise.reject(new Error('กรุณาเข้าสู่ระบบใหม่'));
+    return fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify({ api: '1', action: 'gemini', token: s.token, prompt: String(prompt || '') }),
+      cache: 'no-store'
+    }).then(function (response) {
+      return response.text().then(function (text) {
+        var result;
+        try { result = JSON.parse(text); }
+        catch (e) { throw new Error('รูปแบบข้อมูลจาก Gemini API ไม่ถูกต้อง'); }
+        if (!response.ok || !result || !result.ok) throw new Error((result && result.error) || 'วิเคราะห์ด้วย Gemini ไม่สำเร็จ');
+        return result.text;
+      });
+    }).catch(function (error) {
+      if (error && error.message && error.message !== 'Failed to fetch') throw error;
+      throw new Error('เชื่อมต่อ Gemini ไม่ได้ กรุณาตรวจสอบ Apps Script และการตั้งค่า API');
+    });
   }
 
   /* ---------- session (เก็บในเครื่อง) ---------- */
@@ -464,6 +486,7 @@
     ],
     defaultPassword: 'Tsr@2026',
     api: API,
+    generate: generate,
     seed: function () { return loadUsers().catch(function () { return []; }); },
     login: login,
     logout: function () { clearSession(); return Promise.resolve({ ok: true }); },
@@ -1507,8 +1530,8 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
         `<textarea class="field" id="${id}" readonly spellcheck="false" style="width:100%;min-height:250px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.65;white-space:pre;overflow:auto">${promptHtml(text)}</textarea>
          <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">
            <button class="btn btn-primary" data-action="copy-prompt" data-copy="${id}"><i class="fa-regular fa-copy"></i>คัดลอก Prompt</button>
-           <span class="panel-sub">วางใน AI (ChatGPT / Copilot / Gemini) ได้ทันที</span>
-         </div>`,subtitle);
+           <button class="btn btn-soft" data-action="run-gemini" data-gemini="${id}"><i class="fa-solid fa-wand-magic-sparkles"></i>วิเคราะห์ด้วย Gemini</button>
+         </div><pre id="geminiOutput-${id}" class="suggestion" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px"></pre>`,subtitle);
     }
     function renderPrompts(){
       const pipe=promptPipelineDeals(),inst=promptInstallDeals();
@@ -1519,7 +1542,7 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
         ${panel("3) ร่างข้อความติดตามลูกค้ารายบุคคล",
           `<div class="toolbar" style="margin-bottom:10px"><select class="select" id="pf3Deal" style="min-width:260px">${options||'<option value="">ไม่มีดีล</option>'}</select><span class="panel-sub">เลือกดีล → ข้อความด้านล่างจะเปลี่ยนตาม</span></div>
            <textarea class="field" id="promptText3" readonly spellcheck="false" style="width:100%;min-height:250px;font-family:ui-monospace,Consolas,monospace;font-size:11px;line-height:1.65;white-space:pre;overflow:auto">${promptHtml(prompt3Text(deals[0]))}</textarea>
-           <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-primary" data-action="copy-prompt" data-copy="promptText3"><i class="fa-regular fa-copy"></i>คัดลอก Prompt</button><span class="panel-sub">LINE + Email 2 แบบในชุดเดียว</span></div>`,
+           <div style="margin-top:10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn btn-primary" data-action="copy-prompt" data-copy="promptText3"><i class="fa-regular fa-copy"></i>คัดลอก Prompt</button><button class="btn btn-soft" data-action="run-gemini" data-gemini="promptText3"><i class="fa-solid fa-wand-magic-sparkles"></i>ร่างด้วย Gemini</button><span class="panel-sub">LINE + Email 2 แบบในชุดเดียว</span></div><pre id="geminiOutput-promptText3" class="suggestion" hidden style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:12px"></pre>`,
           "เลือกดีลรายตัวเพื่อสร้างข้อความติดตาม")}
         ${promptCard("promptText4","4) สรุปผลงาน & คาดการณ์เป้ายอดขายรายบุคคล","คำนวณ Actual / รอติดตั้ง / Pipeline / Conversion จากข้อมูลจริง",prompt4Text())}
         ${panel("หมายเหตุการใช้งาน",`<div class="suggestion"><strong>ยังไม่มีฟิลด์ "เงื่อนไขการชำระเงิน" ในระบบ</strong> — Prompt ที่ 3 จะให้ AI ใช้ข้อความกลาง ๆ แทน ถ้าต้องการให้แม่นขึ้น แจ้ง Admin ให้เพิ่มคอลัมน์ <code>payment</code> ในชีต <code>Deals</code> แล้วเชื่อมฟอร์ม "เพิ่มดีลของฉัน"<br><br>
@@ -1533,6 +1556,15 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
     function copyPromptText(id){const el=document.getElementById(id);if(!el)return;copyToClipboard(el.value!==undefined?el.value:el.textContent)}
     function copyAllPrompts(){const parts=["promptText1","promptText2","promptText3","promptText4"].map(id=>{const el=document.getElementById(id);return el?"### "+id+"\n\n"+(el.value!==undefined?el.value:el.textContent):""}).filter(Boolean);copyToClipboard(parts.join("\n\n---\n\n"))}
     function updatePrompt3(){const sel=document.getElementById("pf3Deal"),ta=document.getElementById("promptText3");if(!sel||!ta)return;const d=deals.find(x=>String(x.id)===sel.value)||deals[0];ta.value=prompt3Text(d)}
+    async function runGemini(id){
+      const input=document.getElementById(id),output=document.getElementById("geminiOutput-"+id),button=document.querySelector('[data-action="run-gemini"][data-gemini="'+id+'"]');
+      if(!input||!output||!button)return;
+      if(!window.PIAuth||typeof window.PIAuth.generate!=="function"){toast("Gemini API ยังไม่พร้อมใช้งาน");return}
+      button.disabled=true;button.textContent="กำลังวิเคราะห์...";output.hidden=false;output.textContent="กำลังส่ง Prompt ให้ Gemini...";
+      try{output.textContent=await window.PIAuth.generate(input.value);toast("Gemini วิเคราะห์เสร็จแล้ว")}
+      catch(err){output.textContent="วิเคราะห์ไม่สำเร็จ: "+(err&&err.message?err.message:"เกิดข้อผิดพลาด")}
+      finally{button.disabled=false;button.textContent=id==="promptText3"?"ร่างด้วย Gemini":"วิเคราะห์ด้วย Gemini"}
+    }
 
     /* ===== JavaScript: Event handlers and actions ===== */
     document.getElementById("sidebar").addEventListener("click",e=>{const item=e.target.closest(".nav-item[data-page]");if(!item)return;var pg=item.dataset.page;if(!pg||pg===currentPage)return;goTo(pg,true)});
@@ -1540,6 +1572,7 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
     (function(){try{var p=new URLSearchParams(location.search).get("page");currentPage=guardPage((p&&pageTitles[p])?p:"dashboard",!!p);history.replaceState({page:currentPage,prev:""},"",pageUrl(currentPage));document.title=pageTitles[currentPage]+" · Prospect Intelligence AE workspace";render()}catch(err){}})();
     document.getElementById("mobileMenu").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
     document.getElementById("notificationBtn").addEventListener("click",function(e){e.stopPropagation();toggleNotif()});
+    var _hb=document.getElementById("helpBtn");if(_hb){_hb.addEventListener("click",function(){try{window.open("guide.html","_blank","noopener")}catch(e){location.href="guide.html"}})}
 
     /* ===== การแจ้งเตือน: dropdown พร้อมสถานะ อ่าน / ไม่อ่าน ===== */
     let NOTIFS=[];
@@ -1609,6 +1642,9 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
       if(e.target.closest("#sortRisk")){sortDesc=!sortDesc;applyDealFilters();return}
       const action=e.target.closest("[data-action]")?.dataset.action;if(!action)return;
       if(action==="go-back"){if(canGoBack()){try{history.back()}catch(err){goTo("dashboard",false)}}else{goTo("dashboard",false)}return}
+      if(action==="copy-prompt"){const id=e.target.closest("[data-copy]")?.dataset.copy;if(id)copyPromptText(id);return}
+      if(action==="copy-all-prompts"){copyAllPrompts();return}
+      if(action==="run-gemini"){runGemini(e.target.closest("[data-gemini]")?.dataset.gemini);return}
       if(action==="go-sales"){currentPage="sales";render()}
       else if(action==="go-roi"){goTo("roi",true)}
       else if(action==="open-roi-full"){window.open("roi-calculator/index.html","_blank","noopener")}

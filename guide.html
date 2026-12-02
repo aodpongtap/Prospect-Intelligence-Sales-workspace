@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คู่มือการใช้งาน · Prospect Intelligence AE workspace</title>
+<style>
+  :root{--navy:#0F2B46;--blue:#2563EB;--ink:#1E293B;--ink2:#475569;--line:#E2E8F0;--bg:#F4F6FB}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:24px 20px 80px}
+  header.hero{background:linear-gradient(135deg,#0F2B46,#1E3A8A);color:#fff;border-radius:16px;padding:30px 28px;margin-bottom:22px}
+  header.hero h1{margin:0 0 8px;font-size:24px}
+  header.hero p{margin:0;color:#CBD5E1;font-size:13.5px}
+  nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:24px}
+  nav.toc a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12.5px;text-decoration:none;color:var(--blue);font-weight:600}
+  nav.toc a:hover{background:#EFF6FF}
+  section{margin-bottom:22px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px 26px}
+  .card h2{margin:0 0 12px;font-size:19px;color:var(--navy);display:flex;align-items:center;gap:10px}
+  .card h2 .num{background:var(--blue);color:#fff;border-radius:8px;width:28px;height:28px;display:inline-grid;place-items:center;font-size:14px;flex:none}
+  h3{margin:18px 0 8px;font-size:15px;color:var(--navy)}
+  ol.steps{margin:6px 0 6px;padding-left:20px}
+  ol.steps li{margin:6px 0}
+  .tip{background:#EFF6FF;border-left:4px solid var(--blue);border-radius:8px;padding:10px 14px;font-size:13px;color:#1E40AF;margin:12px 0}
+  .warn{background:#FFF7ED;border-left:4px solid #F59E0B;border-radius:8px;padding:10px 14px;font-size:13px;color:#9A3412;margin:12px 0}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+  th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+  th{background:#F1F5F9;color:var(--navy)}
+  code{background:#F1F5F9;border-radius:5px;padding:1px 6px;font-size:12.5px;color:#0F2B46}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:10px}
+  .grid .box{background:#F8FAFC;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .grid .box b{display:block;color:var(--navy);margin-bottom:4px}
+  a.top{display:inline-block;margin-top:14px;font-size:12px;color:var(--blue);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+  <h1>📖 คู่มือการใช้งาน Prospect Intelligence AE workspace</h1>
+  <p>ระบบติดตามยอดขาย · Pipeline · Daily Report · Project Tracking · เครื่องคิด ROI — อ่านตามบทบาทของตัวเองได้เลย</p>
+</header>
+
+<nav class="toc">
+  <a href="#start">0. เริ่มต้นใช้งาน</a>
+  <a href="#ae">1. AE (พนักงานขาย)</a>
+  <a href="#roi">2. ROI Calculator</a>
+  <a href="#sup">3. Sup / Head (หัวหน้า)</a>
+  <a href="#admin">4. Admin / BU</a>
+  <a href="#roles">5. ตารางสิทธิ์</a>
+  <a href="#help">6. เมื่อมีปัญหา</a>
+</nav>
+
+<section class="card" id="start">
+  <h2><span class="num">0</span> เริ่มต้นใช้งาน</h2>
+  <ol class="steps">
+    <li>เปิดลิงก์ระบบ (หรือกดปุ่ม <b>📖 คู่มือ</b> ที่มุมขวาบนของแอป)</li>
+    <li>เข้าสู่ระบบด้วย <b>อีเมลบริษัท</b> และรหัสผ่านที่ Admin ออกให้</li>
+    <li>ระบบจะแสดงเฉพาะเมนูตามสิทธิ์ของคุณอัตโนมัติ</li>
+    <li>ออกจากระบบ: คลิกที่รูป/ชื่อมุมขวาบน → <b>ออกจากระบบ</b></li>
+  </ol>
+  <div class="tip">💡 ระบบเก็บเฉพาะอีเมลไว้ในเครื่อง ไม่เก็บรหัสผ่าน — ถ้าลืมรหัสผ่าน ให้ติดต่อ Admin ที่หน้าจัดการผู้ใช้</div>
+</section>
+
+<section class="card" id="ae">
+  <h2><span class="num">1</span> AE — งานขายประจำวัน</h2>
+
+  <h3>1.1 คีย์ดีลใน AE Pipeline</h3>
+  <ol class="steps">
+    <li>เข้าเมนู <b>AE Pipeline</b> → กดปุ่ม <b>+ เพิ่มดีล</b></li>
+    <li>กรอก <b>ชื่องาน / ลูกค้า</b> · เลือก <b>AE ผู้รับผิดชอบ</b> · ใส่ <b>มูลค่า (บาท)</b></li>
+    <li>เลือก <b>สถานะงาน</b>: กำลังคุย Detail → Pipeline → รอยืนยัน PO → รอส่งของ → Actual (ปิดงานแล้ว) → ยกเลิก</li>
+    <li>ถ้าเลือก <b>Actual (ปิดงานแล้ว)</b> ต้องกรอกเลขอินวอย / เลขสัญญา / เลข SO ด้วย</li>
+    <li>กด <b>บันทึกดีล</b> → ระบบออกเลขดีลให้เอง เช่น <code>2026-0123</code> และซิงก์ขึ้น Google Sheet ทันที</li>
+  </ol>
+  <div class="tip">💡 ช่อง <b>โอกาสปิด (%)</b> ถูกล็อกตามสถานะอัตโนมัติ (กำลังคุย 25% · Pipeline 50% · PO 75% · รอส่ง 90% · ปิดแล้ว 100%) แก้เองไม่ได้ เพื่อให้ Forecast แม่น</div>
+
+  <h3>1.2 บันทึกกิจกรรมรายวัน (Daily Report)</h3>
+  <ol class="steps">
+    <li>เข้า <b>Daily Report</b> → กด <b>+ บันทึกกิจกรรม</b></li>
+    <li>พิมพ์ชื่อลูกค้า 2 ตัวขึ้นไป ระบบจะเดารายชื่อที่เคยคีย์ให้ (ไม่ต้องพิมพ์เต็ม)</li>
+    <li>เลือกช่องทาง (โทร / Line / พบลูกค้า) · เขียนสรุปผล · ใส่นัดหมายครั้งหน้า</li>
+    <li>กดบันทึก — ระบบจะผูกกับดีลเดิมและปิดการแจ้งเตือน follow-up อัตโนมัติเมื่อมีบันทึกใหม่กว่า</li>
+  </ol>
+
+  <h3>1.3 ดูผลงานตัวเองที่ Reports</h3>
+  <ol class="steps">
+    <li>เมนู <b>Reports</b> แสดงสรุปยอดขาย · เป้า · คาดการณ์ปิดเดือนของตัวเอง</li>
+    <li>ตัวเลขนี้ชุดเดียวกับที่หัวหน้าเห็น — ไม่ต้องทำรายงานส่งซ้ำ</li>
+  </ol>
+</section>
+
+<section class="card" id="roi">
+  <h2><span class="num">2</span> ROI Calculator — คำนวณให้ลูกค้าดู</h2>
+  <ol class="steps">
+    <li>เข้าเมนู <b>ROI Calculator</b></li>
+    <li>เลือก <b>สินทรัพย์</b>: ตู้กดน้ำด่าง · ตู้ผลิตน้ำแข็ง · ตู้กาแฟ · เครื่องซักผ้า</li>
+    <li>เลือก <b>รุ่นสินค้า</b> ใน dropdown — ราคา + สูตรต้นทุน (ค่าไฟ/น้ำ) จะเปลี่ยนตามรุ่นอัตโนมัติ</li>
+    <li>ปรับ <b>ปริมาณขาย / ราคาต่อหน่วย / ค่าเช่า</b> ตามจริง แล้วอ่านการ์ดผลลัพธ์: <b>ROI ต่อปี · คืนทุน · กำไรสุทธิ/เดือน · จุดคุ้มทุน</b></li>
+    <li>ต้องการผ่อน → กด <b>ผ่อนชำระ / ไฟแนนซ์</b> เพื่อเทียบเงินสด vs ผ่อน พร้อมค่างวดจากตาราง TSRL</li>
+    <li>กด <b>คัดลอกสรุป</b> เพื่อวางส่งไลน์ลูกค้า (ข้อความสรุปถูกเขียนให้แล้ว)</li>
+  </ol>
+  <div class="tip">💡 เครื่องซักผ้ามีทั้ง <b>ฝาหน้า</b> และ <b>Stack (ซัก+อบ)</b> — เลือกรุ่น Stack ระบบจะคิดค่าไฟ/รอบขายแบบซัก+อบให้เอง</div>
+  <div class="warn">⚠️ ตัวเลขเป็นการประมาณการเพื่อประกอบการนำเสนอ ไม่ใช่การรับประกันผลตอบแทน</div>
+</section>
+
+<section class="card" id="sup">
+  <h2><span class="num">3</span> Sup / Head — ตามงานทีม</h2>
+  <h3>Dashboard</h3>
+  <ol class="steps">
+    <li>เปิด <b>Dashboard</b> เห็นภาพรวมยอดขาย · Pipeline · Forecast · เป้าหมายทีม</li>
+    <li>ใช้ตัวกรอง <b>ทีม / AE / เดือน</b> เพื่อดูเฉพาะสายงานที่ดูแล</li>
+  </ol>
+  <h3>Reports</h3>
+  <ol class="steps">
+    <li>ตารางผลงานรายคน เทียบเป้า · คาดการณ์ปิดเดือน · รายได้ตามสถานะ</li>
+    <li>กด <b>Export CSV</b> เพื่อดาวน์โหลดรายงานไปเปิดใน Excel</li>
+  </ol>
+  <h3>Project Tracking</h3>
+  <ol class="steps">
+    <li>กด <b>+ เพิ่มโครงการ</b> เพื่อติดตามงานติดตั้ง/ส่งมอบของทีม</li>
+    <li>ย้ายการ์ดตาม Stage · เพิ่ม Task · ระบบซิงก์กับ Google Sheet อัตโนมัติ</li>
+  </ol>
+  <h3>ทีม & สิทธิ์</h3>
+  <ol class="steps">
+    <li>เมนู <b>ทีม & สิทธิ์</b> ดูโครงสร้างทีม · ผู้ใช้ · สถานะบัญชี (แก้ไขสิทธิ์ได้ที่หน้าจัดการผู้ใช้งาน — เฉพาะ Admin)</li>
+  </ol>
+</section>
+
+<section class="card" id="admin">
+  <h2><span class="num">4</span> Admin / BU — ดูแลระบบ</h2>
+  <h3>จัดการผู้ใช้งาน (User Management)</h3>
+  <ol class="steps">
+    <li>เพิ่ม/แก้ไขผู้ใช้ · กำหนดระดับสิทธิ์ · ผูก AE (saleId) · ตั้งทีม BU · ผู้ดูแลสายงาน</li>
+    <li>เปลี่ยนระดับ: เลือกจาก dropdown · กดบันทึก — ระบบ refresh ทันที</li>
+    <li>ย้ายสายงาน: เลือกผู้ดูแลคนใหม่ → กดย้าย</li>
+  </ol>
+  <h3>ตั้งเป้าหมาย (Targets)</h3>
+  <ol class="steps">
+    <li>หน้า Reports → การ์ดเป้าหมายทีม → <b>ใส่ Target รายเดือน</b> (ต่อทีม / ต่อเดือน)</li>
+  </ol>
+  <h3>สำรองข้อมูล + Activity Log</h3>
+  <ol class="steps">
+    <li>เมนู <b>Activity Log</b> ดูประวัติทุกการกระทำ + ปุ่ม <b>สำรองเดี๋ยวนี้</b></li>
+    <li>ระบบสำรองอัตโนมัติทุกวัน 02:00 น. ไปที่ Google Drive</li>
+  </ol>
+</section>
+
+<section class="card" id="roles">
+  <h2><span class="num">5</span> ตารางสิทธิ์แต่ละระดับ</h2>
+  <table>
+    <tr><th>ระดับ</th><th>เห็นข้อมูล</th><th>เมนูหลัก</th></tr>
+    <tr><td>L1 · Admin</td><td>ทั้งเครือข่าย</td><td>Dashboard, Sales, Daily, Partners, Projects, Intelligence, Reports, Team, **User Management**, Activity Log</td></tr>
+    <tr><td>L2 · BU</td><td>ทั้งเครือข่าย</td><td>เหมือน Admin (ไม่มี Activity Log / Backup)</td></tr>
+    <tr><td>L3 · Head Team</td><td>ทีมที่ดูแล</td><td>Dashboard, Sales, ROI, Daily, Team, Projects, Intelligence, Reports</td></tr>
+    <tr><td>L4 · Supervisor</td><td>AE + ตัวแทนในทีม</td><td>Dashboard, ROI, Daily, Team, Sales, Projects, Intelligence, Reports</td></tr>
+    <tr><td>L5 · AE</td><td>ตัวเอง + ตัวแทนที่ผูก</td><td>Dashboard, Sales, ROI, Daily, Reports</td></tr>
+    <tr><td>L6 · ตัวแทน / MCN</td><td>งานตัวเอง</td><td>Dashboard, Sales, ROI, Daily, Reports</td></tr>
+  </table>
+</section>
+
+<section class="card" id="help">
+  <h2><span class="num">6</span> เมื่อมีปัญหา</h2>
+  <ul>
+    <li><b>ตัวเลขไม่ขึ้น / หน้าเด้ง</b>: กด <code>Ctrl + F5</code> หนึ่งครั้ง (ล้าง cache แล้วโหลดเวอร์ชันล่าสุด)</li>
+    <li><b>บันทึกดีลไม่ได้</b>: ตรวจว่า Admin ผูก AE (saleId) ให้แล้วหรือยัง</li>
+    <li><b>เห็นข้อมูลไม่ครบ</b>: เป็นไปตามสิทธิ์ — ถ้าผิด ให้ Admin เช็กระดับและทีมที่ผูก</li>
+    <li><b>ลืมรหัสผ่าน</b>: ติดต่อ Admin เพื่อรีเซ็ตรหัสผ่าน</li>
+  </ul>
+  <p style="color:var(--ink2);font-size:13px">ติดต่อผู้ดูแลระบบ: <b>Pongtap.p@tsrplc.com</b></p>
+  <a class="top" href="#start">↑ กลับด้านบน</a>
+</section>
+
+</div>
+</body>
+</html>

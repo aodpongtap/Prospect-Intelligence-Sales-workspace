@@ -106,7 +106,7 @@
     </aside>
     <main class="main">
       <header class="topbar"><div class="top-left"><button class="icon-btn mobile-menu" id="mobileMenu" aria-label="เปิดเมนู"><i class="fa-solid fa-bars"></i></button><span class="breadcrumb">Workspace <i class="fa-solid fa-chevron-right" style="font-size:8px;margin:0 6px"></i> <span id="crumbName">Dashboard</span></span></div>
-        <div class="top-actions"><div class="notif-wrap"><button class="icon-btn" id="notificationBtn" title="การแจ้งเตือน"><i class="fa-regular fa-bell"></i><span class="badge-dot" id="notifDot"></span></button><div class="notif-panel" id="notifPanel"></div></div><div class="profile"><div class="avatar" id="avatar">HS</div><div class="profile-copy"><strong id="meName">AE Lead</strong><small id="meRole">Administrator</small></div></div></div>
+        <div class="top-actions"><button class="icon-btn" id="helpBtn" title="คู่มือการใช้งาน"><i class="fa-solid fa-book"></i></button><div class="notif-wrap"><button class="icon-btn" id="notificationBtn" title="การแจ้งเตือน"><i class="fa-regular fa-bell"></i><span class="badge-dot" id="notifDot"></span></button><div class="notif-panel" id="notifPanel"></div></div><div class="profile"><div class="avatar" id="avatar">HS</div><div class="profile-copy"><strong id="meName">AE Lead</strong><small id="meRole">Administrator</small></div></div></div>
       </header>
       <div id="scopeBar" style="display:none"></div>
       <section class="content" id="content"></section>
@@ -1181,6 +1181,7 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
     (function(){try{var p=new URLSearchParams(location.search).get("page");currentPage=guardPage((p&&pageTitles[p])?p:"dashboard",!!p);history.replaceState({page:currentPage,prev:""},"",pageUrl(currentPage));document.title=pageTitles[currentPage]+" · Prospect Intelligence AE workspace";render()}catch(err){}})();
     document.getElementById("mobileMenu").addEventListener("click",()=>document.getElementById("sidebar").classList.toggle("open"));
     document.getElementById("notificationBtn").addEventListener("click",function(e){e.stopPropagation();toggleNotif()});
+    var _hb=document.getElementById("helpBtn");if(_hb){_hb.addEventListener("click",function(){try{window.open("guide.html","_blank","noopener")}catch(e){location.href="guide.html"}})}
 
     /* ===== การแจ้งเตือน: dropdown พร้อมสถานะ อ่าน / ไม่อ่าน ===== */
     let NOTIFS=[];
