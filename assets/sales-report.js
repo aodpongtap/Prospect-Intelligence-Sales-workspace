@@ -109,6 +109,19 @@
     saveProducts();
     if (global.PILog) global.PILog.add('product.del', code, 'ลบสินค้าออกจากระบบ');
   }
+  /** แก้ไขชื่อสินค้า (Admin) */
+  function renameProduct(code, name, short) {
+    var p = null;
+    for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].code === code) { p = PRODUCTS[i]; break; }
+    if (!p) throw new Error('ไม่พบสินค้า ' + code);
+    var nm = String(name || '').trim();
+    if (!nm) throw new Error('กรอกชื่อสินค้าก่อน');
+    p.name = nm;
+    p.short = String(short || nm).trim();
+    saveProducts();
+    if (global.PILog) global.PILog.add('product.edit', p.code + ' · ' + nm, 'แก้ไขชื่อสินค้า');
+    return p;
+  }
   function product(code) {
     for (var i = 0; i < PRODUCTS.length; i++) if (PRODUCTS[i].code === code) return PRODUCTS[i];
     return { code: code, name: code, short: code, color: '#94A3B8' };
@@ -2756,7 +2769,8 @@
         + '<td><span class="sr-sid">' + esc(p.code) + '</span></td>'
         + '<td><span class="sr-dot" style="background:' + esc(p.color) + '"></span><b style="color:#0F2B46">' + esc(p.name) + '</b>'
         + '<div class="sr-s2">' + cnt + ' ดีล</div></td>'
-        + '<td class="sr-num"><button class="sr-xbtn" data-sr-delproduct="' + esc(p.code) + '" title="ลบสินค้านี้"><i class="fa-solid fa-trash"></i></button></td>'
+        + '<td class="sr-num"><button class="sr-xbtn" data-sr-editproduct="' + esc(p.code) + '" title="แก้ไขชื่อสินค้า"><i class="fa-solid fa-pen"></i></button>'
+        + '<button class="sr-xbtn" data-sr-delproduct="' + esc(p.code) + '" title="ลบสินค้านี้"><i class="fa-solid fa-trash"></i></button></td>'
         + '</tr>';
     }).join('');
     return '<section class="sr-panel">'
@@ -2765,7 +2779,7 @@
       + '    <div class="sr-tools"><button class="sr-btn dark" data-sr-addproduct><i class="fa-solid fa-plus"></i> เพิ่มสินค้า</button></div></div>'
       + (PRODUCTS.length
         ? '<div class="sr-tablewrap"><table class="sr-table sr-saletable"><thead><tr>'
-          + '<th style="width:70px">รหัส</th><th>ชื่อสินค้า</th><th style="width:56px"></th>'
+          + '<th style="width:70px">รหัส</th><th>ชื่อสินค้า</th><th style="width:96px"></th>'
           + '</tr></thead><tbody>' + rows + '</tbody></table></div>'
         : '<div class="sr-empty-note"><i class="fa-solid fa-circle-info" style="margin-right:6px"></i> ยังไม่มีสินค้า — กด “เพิ่มสินค้า”</div>')
       + '</section>';
@@ -2801,6 +2815,31 @@
       removeProduct(code);
       if (typeof global.render === 'function') global.render();
       if (global.toast) global.toast('ลบ ' + code + ' แล้ว');
+    } catch (err) { if (global.toast) global.toast(err.message || String(err)); }
+  }
+
+  function editProductModal(code) {
+    injectCss();
+    if (typeof global.setModal !== 'function') return;
+    var p = product(code);
+    global.setModal('แก้ไขชื่อสินค้า', 'รหัส ' + esc(code) + ' — เปลี่ยนชื่อแล้วมีผลกับฟอร์มดีลและรายงานทันที',
+      '<input type="hidden" id="srEditProductCode" value="' + esc(code) + '">'
+      + '<label style="font-size:11px;color:#475467">ชื่อสินค้า *</label>'
+      + '<input id="srEditProduct" placeholder="เช่น ตู้กดน้ำ + เครื่องทำน้ำแข็ง" value="' + esc(p.name) + '" style="width:100%;margin:6px 0 12px;padding:9px 10px;border:1px solid #E5EAF0;border-radius:8px;font-family:inherit;font-size:12px">'
+      + '<label style="font-size:11px;color:#475467">ชื่อย่อ (โอปชันนอล)</label>'
+      + '<input id="srEditProductShort" placeholder="เช่น ตู้กดน้ำ" value="' + esc(p.short) + '" style="width:100%;margin:6px 0 0;padding:9px 10px;border:1px solid #E5EAF0;border-radius:8px;font-family:inherit;font-size:12px">',
+      [{ label: 'ยกเลิก' }, { label: 'บันทึกชื่อสินค้า', action: 'sr-edit-product', primary: true }]);
+  }
+
+  function doEditProduct() {
+    var codeEl = document.getElementById('srEditProductCode');
+    var inp = document.getElementById('srEditProduct');
+    var sh = document.getElementById('srEditProductShort');
+    try {
+      var p = renameProduct(codeEl ? codeEl.value : '', inp ? inp.value : '', sh ? sh.value : '');
+      if (typeof global.closeModal === 'function') global.closeModal();
+      if (typeof global.render === 'function') global.render();
+      if (global.toast) global.toast('เปลี่ยนชื่อสินค้าเป็น ' + p.name + ' (' + p.code + ') แล้ว');
     } catch (err) { if (global.toast) global.toast(err.message || String(err)); }
   }
 
@@ -2955,6 +2994,8 @@
     if (t.closest('[data-sr-addteam]')) { addTeamModal(); return; }
     if (t.closest('[data-sr-addsale]')) { addSaleModal(); return; }
     if (t.closest('[data-sr-addproduct]')) { addProductModal(); return; }
+    var epl = t.closest('[data-sr-editproduct]');
+    if (epl) { editProductModal(epl.getAttribute('data-sr-editproduct')); return; }
     var dpl = t.closest('[data-sr-delproduct]');
     if (dpl) { deleteProduct(dpl.getAttribute('data-sr-delproduct')); return; }
     var dsl = t.closest('[data-sr-delsale]');
@@ -3009,6 +3050,7 @@
     if (actBtn && actBtn.getAttribute('data-action') === 'sr-add-team') { doAddTeam(); return; }
     if (actBtn && actBtn.getAttribute('data-action') === 'sr-add-sale') { doAddSale(); return; }
     if (actBtn && actBtn.getAttribute('data-action') === 'sr-add-product') { doAddProduct(); return; }
+    if (actBtn && actBtn.getAttribute('data-action') === 'sr-edit-product') { doEditProduct(); return; }
 
     var go = t.closest('[data-sr-goto]');
     if (go) {
