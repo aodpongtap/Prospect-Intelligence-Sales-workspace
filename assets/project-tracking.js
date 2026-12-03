@@ -442,6 +442,10 @@
     var lockTxt = sc.type === 'team'
       ? '<span class="pt-teamlock"><i class="fa-solid fa-lock"></i> ทีมของคุณ: ' + esc(sc.team) + '</span>'
       : (sc.type === 'sale' ? '<span class="pt-teamlock"><i class="fa-solid fa-lock"></i> เฉพาะโครงการของคุณ</span>' : '');
+    var meLevel = String((global.__ME__ || {}).level || '').toLowerCase();
+    var canCreate = meLevel === 'admin' || meLevel === 'bu' || meLevel === 'head' || meLevel === 'sup' || meLevel === 'editor' || meLevel === 'sale' || meLevel === 'agent';
+    var addButton = canCreate ? '<button class="pt-btn dark" data-pt-new><i class="fa-solid fa-plus"></i> เพิ่มโครงการ</button>' : '';
+
     var notice = sc.type === 'none'
       ? '<div class="pt-panel" style="display:flex;gap:10px;align-items:flex-start;background:#FFF7ED;border-color:#FFEDD5">'
         + '<i class="fa-solid fa-circle-info" style="color:#C2410C;margin-top:2px"></i>'
@@ -453,14 +457,15 @@
       + '<div class="pt-sub">ติดตามโครงการตั้งแต่รับช่องงานจนถึงส่งมอบลูกค้า — ซิงก์กับ Google Sheet อัตโนมัติ</div></div>'
       + '<div class="pt-head-acts">'
       + lockTxt
-      + '<button class="pt-btn dark" data-pt-new><i class="fa-solid fa-plus"></i> เพิ่มโครงการ</button></div></div>'
+      + addButton
+      + '</div></div>'
       + notice
       + (PROJECTS.length === 0
         ? '<section class="pt-panel" style="padding:34px 20px;text-align:center">'
           + '<div style="font-size:30px;color:#CBD5E1;margin-bottom:8px"><i class="fa-solid fa-diagram-project"></i></div>'
           + '<div style="font-size:13px;font-weight:600;color:#0F2B46;margin-bottom:4px">ยังไม่มีโครงการ</div>'
           + '<div class="pt-s2" style="margin-bottom:14px">เริ่มต้นด้วยการเพิ่มโครงการแรก (หรือสร้างดีลใน Reports แล้วค่อยบันทึกที่นี่)</div>'
-          + '<button class="pt-btn dark" data-pt-new><i class="fa-solid fa-plus"></i> เพิ่มโครงการ</button></section>'
+          + addButton + '</section>'
         : renderKpis() + renderFilters() + renderBoard(list) + renderTasksTable(list))
       + '</div>';
   }
