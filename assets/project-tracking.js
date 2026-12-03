@@ -490,6 +490,11 @@
   }
 
   function openProjectModal(id) {
+    var sc = scopeNow();
+    if (sc.type === 'none') {
+      if (global.toast) global.toast('บัญชีของคุณไม่มีสิทธิ์สร้างโครงการ');
+      return;
+    }
     var p = id ? byId(id) : null;
     var isEdit = !!p;
     var me = meSession_() || {};
