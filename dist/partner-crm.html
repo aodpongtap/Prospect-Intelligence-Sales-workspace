@@ -121,7 +121,12 @@
   /* โหมดฝังในเว็บหลัก (?embed=1) */
   html.embed .rail{display:none!important}
   html.embed .main{margin-left:0}
-  html.embed .content{padding-top:14px}
+  html.embed .top{height:auto;min-height:58px;padding:10px 12px;flex-wrap:wrap;align-items:flex-start}
+  html.embed .top>div:first-child{width:100%}
+  html.embed .chips{width:100%;display:flex;justify-content:flex-start;gap:6px}
+  html.embed .chip{min-height:28px;padding:5px 8px}
+  html.embed #chipRows{max-width:100%;white-space:nowrap}
+  html.embed .content{padding:14px 12px 34px}
   @media(max-width:860px){
     .shell{display:block}
     .rail{width:auto;height:auto;position:static;flex-direction:row;overflow:auto;padding:8px;gap:6px}
@@ -132,6 +137,16 @@
     .k2,.two{grid-template-columns:1fr}
     .top{padding:0 14px;height:58px}
     .kanban{grid-template-columns:repeat(6,220px)}
+  }
+  @media(max-width:480px){
+    html.embed .top .chips{flex-wrap:wrap}
+    html.embed .top .chip{font-size:10px}
+    html.embed #chipMonth{flex:1 1 46%}
+    html.embed #chipRows{flex:1 1 46%;justify-content:center}
+    html.embed #exportBtn,html.embed #importBtn{flex:1 1 calc(50% - 3px);justify-content:center}
+    html.embed .k4{grid-template-columns:1fr 1fr;gap:9px}
+    html.embed .kpi{padding:12px}
+    html.embed .kpi .val{font-size:18px}
   }
 </style>
 </head>

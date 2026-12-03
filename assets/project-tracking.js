@@ -261,25 +261,49 @@
     return '';
   }
 
-  /** ขอบเขตข้อมูลของผู้ใช้ (all / team / sale / none) — ใช้ตัวเดียวกับ Reports */
+  /** ขอบเขตข้อมูลของผู้ใช้ (all / team / sale / none) สำหรับหน้า Project Tracking */
   function scopeNow() {
-    try {
-      if (global.SalesReport && global.SalesReport.scope) return global.SalesReport.scope() || { type: 'none' };
-    } catch (e) {}
-    var vt = viewerTeam();
-    return vt ? { type: 'team', team: vt } : { type: 'all' };
+    var me = global.__ME__ || {};
+    var lvl = String(me.level || '').toLowerCase();
+    if (lvl === 'admin' || lvl === 'bu') return { type: 'all' };
+
+    /* Head Team เห็นโครงการทั้งทีม */
+    if (lvl === 'head') {
+      var vt = viewerTeam();
+      if (!vt && me.team) vt = String(me.team).toUpperCase();
+      if (vt) return { type: 'team', team: vt };
+    }
+
+    /* Supervisor ลงไป (sup / sale / agent) เห็นเฉพาะโครงการของบัญชีตัวเอง */
+    if (lvl === 'sup' || lvl === 'sale' || lvl === 'agent' || lvl === 'editor') {
+      return {
+        type: 'sale',
+        saleId: String(me.saleId || me.sale || '').trim().toUpperCase(),
+        name: String(me.name || '').trim(),
+        email: String(me.email || '').trim()
+      };
+    }
+
+    return { type: 'none' };
   }
 
   /** โครงการที่ผู้ใช้มีสิทธิ์เห็น */
   function visibleProjects() {
     var sc = scopeNow();
     if (sc.type === 'all') return PROJECTS.slice();
-    if (sc.type === 'team') return PROJECTS.filter(function (p) { return p.team === sc.team; });
+    if (sc.type === 'team') return PROJECTS.filter(function (p) { return String(p.team || '').toUpperCase() === sc.team.toUpperCase(); });
     if (sc.type === 'sale') {
-      var me = global.__ME__ || {};
-      var norm = function (v) { return String(v || '').replace(/[\s\u200B\u00A0]+/g, '').trim(); };
-      var myName = norm(me.name);
-      return PROJECTS.filter(function (p) { return norm(p.sale) === myName; });
+      var norm = function (v) { return String(v || '').replace(/[\s\u200B\u00A0]+/g, '').trim().toLowerCase(); };
+      var saleId = String(sc.saleId || '').trim().toUpperCase();
+      var myName = norm(sc.name);
+      var myEmail = norm(sc.email);
+      return PROJECTS.filter(function (p) {
+        if (saleId && String(p.saleId || '').trim().toUpperCase() === saleId) return true;
+        if (String(p.ownerEmail || '').trim() && myEmail && norm(p.ownerEmail) === myEmail) return true;
+        if (myName && (norm(p.owner) === myName || norm(p.sale) === myName)) return true;
+        if (myEmail && norm(p.owner) === myEmail) return true;
+        return false;
+      });
     }
     return [];
   }
@@ -326,7 +350,7 @@
 
   function renderFilters() {
     var owners = [];
-    PROJECTS.forEach(function (p) { if (p.owner && owners.indexOf(p.owner) < 0) owners.push(p.owner); });
+    visibleProjects().forEach(function (p) { if (p.owner && owners.indexOf(p.owner) < 0) owners.push(p.owner); });
     function opt(v, t, cur) { return '<option value="' + esc(v) + '"' + (String(cur) === String(v) ? ' selected' : '') + '>' + esc(t) + '</option>'; }
     return '<div class="pt-filters">'
       + '<div class="pt-fl"><label>ค้นหา</label><div class="pt-search"><i class="fa-solid fa-magnifying-glass"></i>'
@@ -563,6 +587,8 @@
     v.drRef = String(v.drRef || '').toUpperCase();
     v.stage = Number(f.stage.value);
     v.team = viewerTeam() || (f.team ? f.team.value : '') || TEAM_LIST[0];
+    var me = meSession_() || global.__ME__ || {};
+    v.ownerEmail = String(me.email || '').trim();
     var id = window.__PT_EDIT__;
     if (id) {
       var p = byId(id);
@@ -956,7 +982,7 @@
       + '.pt-dot{width:8px;height:8px;border-radius:50%}'
       + '.pt-count{margin-left:auto;background:#fff;color:#667085;border-radius:6px;font-size:9px;padding:1px 7px}'
       + '.pt-card{background:#fff;border:1px solid #E5EAF0;border-radius:10px;padding:11px;margin-bottom:9px;cursor:grab;'
-      + 'box-shadow:0 2px 6px rgba(15,43,70,.05);transition:box-shadow .15s,transform .15s}'
+      + 'box-shadow:0 2px  6px rgba(15,43,70,.05);transition:box-shadow .15s,transform .15s}'
       + '.pt-card:hover{box-shadow:0 8px 20px rgba(15,43,70,.12);transform:translateY(-1px);border-color:#D6E0EE}'
       + '.pt-card.dragging{opacity:.45;transform:rotate(1.5deg)}'
       + '.pt-card-h{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px}'
