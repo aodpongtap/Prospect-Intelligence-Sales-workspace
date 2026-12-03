@@ -38,7 +38,7 @@ for (let r = 1; r < recs.length; r++) {
   const slaClose = num(c[118]);
   const st = String(c[85] || '').trim();
   const ourFlag = (st === '2.Pending') && slaClose > 21;
-  const modelFlag = v === 'เกิน 21';
+  const modelFlag = v === 'เกินกำหนด 21 วัน';
   if (ourFlag) ours++;
   if (modelFlag) model++;
   if (ourFlag && modelFlag) both++;

@@ -874,9 +874,10 @@
     });
     s.sum43 = s.s4 + s.s3;                    /* ปิดงานแล้ว + รอส่งของ */
     s.sum432 = s.s4 + s.s3 + s.s2;            /* + รอยืนยัน PO */
-    s.weighted2 = s.s2 * 0.75;                /* รอยืนยัน PO ถ่วง 75% */
-    s.weighted1 = s.s1 * 0.50;                /* Pipeline ถ่วง 50% */
-    s.weighted0 = s.s0 * 0.25;                /* กำลังคุย ถ่วง 25% */
+    /* น้ำหนักถ่วง = โอกาสปิดของแต่ละสถานะ (probOfStatus) — ชุดเดียวกับ UI กันตัวเลข drift */
+    s.weighted2 = s.s2 * (probOfStatus(2) / 100);   /* รอยืนยัน PO ถ่วง 75% */
+    s.weighted1 = s.s1 * (probOfStatus(1) / 100);   /* Pipeline ถ่วง 50% */
+    s.weighted0 = s.s0 * (probOfStatus(0) / 100);   /* กำลังคุย ถ่วง 25% */
     s.secured = s.sum43;                      /* ยอดที่มั่นใจ (ปิดแล้ว + รอส่งของ) */
     s.forecast = s.sum43 + s.weighted2 + s.weighted1 + s.weighted0;
     s.totalSale = s.s4 + s.s3 + s.s2 + s.s1;
