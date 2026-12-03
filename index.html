@@ -1069,8 +1069,8 @@ ${mdTable(["SO/ชื่องาน","ลูกค้า","สินค้า/S
 2. สร้างเช็กลิสต์คำถาม 5 ข้อ ที่พนักงานขาย/ผู้ประสานงานต้องถามลูกค้าเพื่อปลดล็อกหน้างาน
 3. จัดลำดับ Priority งานที่ควรเร่งติดตั้งก่อน โดยพิจารณาจากมูลค่างาน + ความพร้อมของลูกค้า + ระยะเวลาที่ค้างอยู่
 
-รูปแบบผลลัพธ์ (Format): บุลเล็ตสรุปปัญหาภาพรวม + ตาราง Priority (ลำดับ, งาน, เจ้าของ, สิ่งที่ต้องทำต่อ, กำหนดเสร็จ)
-กติกา: ใช้ภาษาไทย ระบุวันที่ในรูปแบบ วว/ดด/ปปปป`;
+รูปแบบผลลัพธ์ (Format): Executive Summary 3 หัวข้อสั้น ๆ — (1) ภาพรวมทีม (2) รายบุคคล (3) แผนขับเคลื่อนสัปดาห์หน้า
+กติกา: ตัวเลขต้องคำนวณจากตารางเท่านั้น ห้ามประมาณเกินข้อมูล ใช้ภาษาไทย`;
     }
     function prompt3Text(d){
       if(!d)return "ยังไม่มีดีลให้สร้างข้อความติดตาม";
@@ -1305,4 +1305,8 @@ ${mdTable(["ผู้รับผิดชอบ","Actual (บาท)","จำ�
       else if(action==="save-project-status")saveProjectStatus()
     });
     function exportDeals(){const headers=["ชื่อดีล","ลูกค้า","ผู้รับผิดชอบ","ทีม","มูลค่า","ขั้นตอน","โอกาสปิด (%)","คาดว่าจะปิด","ความเสี่ยง","สถานะ"],rows=deals.map(d=>[d.name,d.customer,d.owner,d.team,Math.round(d.value),stageTH(d.stage),d.probability,thaiDate(d.close),riskScore(d),statusTH(d.status)]),csv=[headers,...rows].map(r=>r.map(v=>`"${String(v).replaceAll('"','""')}"`).join(",")).join("\n"),link=document.createElement("a");link.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));link.download="ae-monitor-"+new Date().toISOString().slice(0,10)+".csv";link.click();URL.revokeObjectURL(link.href);toast("Export CSV สำเร็จ ("+rows.length+" ดีล)")}
-    function saveDeal(id=null){const form=document.getElementById("dealForm");if(!form.reportValidity())return;const f=Object.fromEntries(new FormData(form));if(window.__saveDealSheet__&&!id){window.__saveDealSheet__(f);return}if(id){const d=deals.find(x=>x.id===id);Object.assign(d,{...f,value:Number(f.value),probability:Number(f.probability),lastActivity:"2026-10-07",status:"Healthy"});closeModal();render();toast("อัปเดต Deal เรียบร้อยแล้ว")}else{deals.unshift({id:Date.now(),...f,value:Number(f.value),probability:Number(f.probability),lastActivity:"2026-10-07",status:"Healthy",activity:["สร้าง Deal ใหม่"]});closeModal();render();toast("เพิ่ม Deal ใหม่เรียบร้อยแล้ว")}}
+    function saveDeal(id=null){const form=document.getElementById("dealForm");if(!form.reportValidity())return;const f=Object.fromEntries(new FormData(form));if(window.__saveDealSheet__&&!id){window.__saveDealSheet__(f);return}if(id){const d=deals.find(x=>x.id===id);Object.assign(d,{...f,value:Number(f.value),probability:Number(f.probability),lastActivity:"2026-10-07",status:"Healthy"});closeModal();render();toast("อัปเดต Deal เรียบร้อยแล้ว")}else{deals.unshift({id:Date.now(),...f,value:Number(f.value),probability:Number(f.probability),lastActivity:"2026-10-07",status:"Healthy",activity:["สร้าง Deal ใหม่"]});closeModal();render();toast("เพิ่ม Deal ใหม่เรียบร้อยแล้ว")}};
+  </script>
+  <script src="assets/app-navigation-boot.js?v=2"></script>
+</body>
+</html>
