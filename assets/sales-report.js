@@ -472,17 +472,20 @@
     return y[code];
   }
   function setTarget(code, year, monthIdx, value) {
-    var arr = targetsOfTeam(code, year);
+    var isSale = code.indexOf('sale:') === 0;
+    var saleId = isSale ? code.slice(5).toUpperCase() : '';
+    var arr = isSale ? targetsOfSale(saleId, year) : targetsOfTeam(code, year);
     var before = num(arr[monthIdx]);
     arr[monthIdx] = num(value);
     saveTargets();
     try {
       if (global.PIAuth && global.PIAuth.saveTargetV2 && global.PIAuth.session && global.PIAuth.session()) {
-        global.PIAuth.saveTargetV2(code, year, monthIdx + 1, num(value)).catch(function () {});
+        global.PIAuth.saveTargetV2(isSale ? sale(saleId).team : code, year, monthIdx + 1, num(value), isSale ? saleId : '').catch(function () {});
       }
     } catch (e) {}
     if (before !== num(value) && global.PILog) {
-      global.PILog.add('target.save', teamByCode(code).name + ' · ' + TH_MONTHS[monthIdx] + ' ' + (year + 543),
+      var tLabel = isSale ? (sale(saleId).name + ' (' + saleId + ')') : teamByCode(code).name;
+      global.PILog.add('target.save', tLabel + ' · ' + TH_MONTHS[monthIdx] + ' ' + (year + 543),
         'เป้า ' + money(before) + ' → ' + money(value));
     }
   }
@@ -494,10 +497,12 @@
         if (!rows || !rows.length) return;
         var changed = false;
         rows.forEach(function (t) {
-          if (!t.team || !t.year || !t.month) return;
+          if (!t.year || !t.month) return;
+          var key = t.saleId ? ('sale:' + t.saleId) : (t.team || '');
+          if (!key) return;
           var y = TARGETS[t.year] || (TARGETS[t.year] = {});
-          if (!y[t.team]) y[t.team] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
-          if (num(y[t.team][t.month - 1]) !== num(t.amount)) { y[t.team][t.month - 1] = num(t.amount); changed = true; }
+          if (!y[key]) y[key] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+          if (num(y[key][t.month - 1]) !== num(t.amount)) { y[key][t.month - 1] = num(t.amount); changed = true; }
         });
         if (changed) {
           try { localStorage.setItem('pi_sr_targets_v2', JSON.stringify(TARGETS)); } catch (e) {}
@@ -512,6 +517,25 @@
     var arr = targetsOfTeam(code, year);
     if (!month) return arr.reduce(function (a, b) { return a + num(b); }, 0);
     return num(arr[month - 1]);
+  }
+  /** เป้าหมายรายบุคคล (saleId) — คีย์ 'sale:S01' ใน TARGETS[year] */
+  function targetsOfSale(saleId, year) {
+    var y = TARGETS[year] || (TARGETS[year] = {});
+    var k = 'sale:' + saleId;
+    if (!y[k]) y[k] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    return y[k];
+  }
+  /** เป้ารายบุคคล: ถ้าตั้งไว้ใช้ของตัวเอง · ถ้ายังไม่ตั้ง → fallback เป้า/คน ของทีม (เฉลี่ย) */
+  function targetOfSale(saleId, year, month) {
+    if (!saleId) return 0;
+    var arr = targetsOfSale(saleId, year);
+    if (!month) return arr.reduce(function (a, b) { return a + num(b); }, 0);
+    var own = num(arr[month - 1]);
+    if (own > 0) return own;
+    var s = sale(saleId);
+    var teamTarget = targetOf(s.team, year, month);
+    var teamSize = SALES.filter(function (r) { return r.team === s.team; }).length || 1;
+    return teamSize ? teamTarget / teamSize : 0;
   }
 
   /* ============================ 2) MOCK DATA ============================ */
@@ -902,10 +926,11 @@
     }).length || 1;
     var perHead = target / headCount;
     if (sc.type === 'sale') {
-      /* AE: เห็นตัวเอง + ตัวแทนที่ผูกไว้ → เป้า = เป้า/คน × จำนวนคนในความดูแล */
-      var mineN = mySaleIds(sc).length || 1;
-      target = perHead * mineN;
-      headCount = mineN;
+      /* AE: เป้ารวม = ผลรวมเป้ารายบุคคลของตัวเอง + ตัวแทนที่ผูก (ถ้าไม่ตั้งใช้เฉลี่ยทีม) */
+      var mineIds = mySaleIds(sc);
+      target = mineIds.reduce(function (a, id) { return a + targetOfSale(id, state.year, state.month); }, 0);
+      headCount = mineIds.length || 1;
+      perHead = target / headCount;
     }
     else if (state.sale) { target = perHead; headCount = 1; }
     return {
@@ -1088,7 +1113,6 @@
           + (color ? '<span class="sr-hdot" style="background:' + color + '"></span>' : '') + label + '</th>';
       };
       var body = blocks.map(function (b) {
-        var perHead = b.rows.length ? b.target / b.rows.length : 0;
         var ach4 = b.target ? (b.sum.s4 / b.target * 100) : 0;
         var fc = b.target ? (b.sum.forecast / b.target * 100) : 0;
         var band = '<tr class="sr-band"><td colspan="8">'
@@ -1099,8 +1123,9 @@
           + '</td></tr>';
 
         var saleRows = b.rows.map(function (x) {
+          var ownTarget = targetOfSale(x.sale.id, y, m);
           var av = String(x.sale.name || '').trim().charAt(0) || '?';
-          var g = perHead ? (x.s.s4 / perHead * 100) : 0;
+          var g = ownTarget ? (x.s.s4 / ownTarget * 100) : 0;
           var col = fcColor(g);
           var otherY = num(x.other.s1) + num(x.other.s0);
           var otherTip = 'Pipeline ' + money(x.other.s1) + ' · กำลังคุย ' + money(x.other.s0)
@@ -1108,7 +1133,7 @@
           return '<tr>'
             + '<td class="sr-sticky"><div class="sr-sale"><span class="sr-av">' + esc(av) + '</span>'
             + '  <div style="min-width:0"><div class="sr-nm">' + esc(x.sale.name) + '</div>'
-            + '  <div class="sr-s2">' + esc(x.sale.team) + ' · เป้า/คน ' + money(perHead) + '</div></div></div></td>'
+            + '  <div class="sr-s2">' + esc(x.sale.team) + ' · เป้า ' + money(ownTarget) + '</div></div></div></td>'
             + '<td class="sr-num sr-act">'
             + (x.s.s4
               ? '  <b style="color:' + col + '">' + money(x.s.s4) + '</b>'
@@ -1159,8 +1184,9 @@
         + '<small>' + esc(label) + '</small>'
         + '<b>' + (v ? money(v) : '<span class="sr-dim">—</span>') + '</b></div>';
     }
-    function personCard(x, perHead) {
-      var g = perHead ? (x.s.s4 / perHead * 100) : 0;
+    function personCard(x) {
+      var ownTarget = targetOfSale(x.sale.id, y, m);
+      var g = ownTarget ? (x.s.s4 / ownTarget * 100) : 0;
       var col = fcColor(g);
       var av = String(x.sale.name || '').trim().charAt(0) || '?';
       var otherYear = num(x.other.s1) + num(x.other.s0);
@@ -1169,11 +1195,11 @@
         + '    <span class="sr-fc-av">' + esc(av) + '</span>'
         + '    <div class="sr-fc-id">'
         + '      <div class="sr-fc-name">' + esc(x.sale.name) + '</div>'
-        + '      <div class="sr-fc-meta">' + esc(x.sale.team) + ' · เป้า/คน ' + money(perHead) + '</div>'
+        + '      <div class="sr-fc-meta">' + esc(x.sale.team) + ' · เป้า ' + money(ownTarget) + '</div>'
         + '    </div>'
         + '    <div class="sr-fc-ach" style="color:' + col + '">' + pct(g) + '</div>'
         + '  </div>'
-        + '  <div class="sr-fc-bar" title="Actual ' + money(x.s.s4) + ' จากเป้า ' + money(perHead) + '"><span style="width:' + Math.max(0, Math.min(100, g)) + '%;background:' + col + '"></span></div>'
+        + '  <div class="sr-fc-bar" title="Actual ' + money(x.s.s4) + ' จากเป้า ' + money(ownTarget) + '"><span style="width:' + Math.max(0, Math.min(100, g)) + '%;background:' + col + '"></span></div>'
         + '  <div class="sr-fc-actual"><b>' + money(x.s.s4) + '</b><span>ปิดงานแล้ว (Actual)</span></div>'
         + '  <div class="sr-fc-chips">'
         + fcChip('รอส่งของ', x.s.s3, '#0EA5E9')
@@ -1188,7 +1214,6 @@
         + '</article>';
     }
     function teamHead(b) {
-      var perHead = b.rows.length ? b.target / b.rows.length : 0;
       var ach4 = b.target ? (b.sum.s4 / b.target * 100) : 0;
       var fc = b.target ? (b.sum.forecast / b.target * 100) : 0;
       var col = fcColor(ach4);
@@ -1199,7 +1224,7 @@
         + '  <span class="sr-fc-team-val">' + money(b.sum.s4) + ' / ' + money(b.target) + ' · <b style="color:' + col + '">' + pct(ach4) + '</b></span>'
         + '  <span class="sr-band-pill alt">Forecast <b>' + pct(fc) + '</b></span>'
         + '</div>'
-        + '<div class="sr-fc-grid">' + b.rows.map(function (x) { return personCard(x, perHead); }).join('') + '</div>';
+        + '<div class="sr-fc-grid">' + b.rows.map(function (x) { return personCard(x); }).join('') + '</div>';
     }
     function cardsView() {
       if (!blocks.length) return '<div class="sr-empty" style="padding:26px">ไม่พบข้อมูลตามตัวกรอง</div>';
@@ -1386,6 +1411,35 @@
       return '<span class="sr-sum-item"><b>' + esc(t.name) + '</b> ' + money(targetOf(t.code, y, state.month)) + '</span>';
     }).join('<span class="sr-sum-sep">·</span>');
 
+    /* ---- เป้าหมายรายบุคคล (AE): กรอกเองได้ทีละคน · ว่าง = ใช้ค่าเฉลี่ยทีม ---- */
+    var perSaleEditor = '';
+    if (ui.targets) {
+      var aeList = lockedTeam ? SALES.filter(function (s) { return s.team === lockedTeam; }) : SALES;
+      var aeRows = aeList.map(function (s) {
+        var arr = targetsOfSale(s.id, y);
+        var total = arr.reduce(function (a, b) { return a + num(b); }, 0);
+        var cells = arr.map(function (v, i) {
+          return '<td class="sr-num' + (state.month === i + 1 ? ' sr-hl' : '') + '">'
+            + '<input class="sr-tinp" type="number" min="0" step="50000" inputmode="numeric"'
+            + ' data-sr-target="sale:' + esc(s.id) + '|' + i + '" value="' + num(v) + '"></td>';
+        }).join('');
+        return '<tr>'
+          + '<td class="sr-td-team"><div class="sr-nm">' + esc(s.name) + '</div><div class="sr-s2">' + esc(s.id) + ' · ' + esc(s.team) + '</div></td>'
+          + cells
+          + '<td class="sr-num sr-strong">' + money(total) + '</td>'
+          + '<td></td>'
+          + '</tr>';
+      }).join('');
+      if (aeList.length) {
+        perSaleEditor = '<div style="margin-top:16px">'
+          + '<div class="sr-s2" style="margin-bottom:8px"><b>เป้าหมายรายบุคคล (AE)</b> — กรอกเพื่อกำหนดเป้าของแต่ละคนเอง · ช่องว่าง (0) = ใช้เป้าเฉลี่ยของทีม</div>'
+          + '<div class="sr-tablewrap"><table class="sr-table sr-targets"><thead><tr>'
+          + '  <th class="sr-td-team">AE</th>' + monthTh + '<th class="sr-num">รวมทั้งปี</th><th></th>'
+          + '</tr></thead><tbody>' + aeRows + '</tbody></table></div>'
+          + '</div>';
+      }
+    }
+
     return ''
       + '<section class="sr-panel">'
       + '  <div class="sr-ph"><div><h3>เป้าหมายการขายรายทีม (Target) — ปี ' + (y + 543) + '</h3>'
@@ -1405,6 +1459,7 @@
           + '  </tr></thead><tbody>' + (rows || '<tr><td colspan="15" class="sr-empty">ยังไม่มีทีม — กด “เพิ่มทีม”</td></tr>') + '</tbody>'
           + '  <tfoot><tr><td class="sr-td-team"><b>รวมทุกทีม</b></td>' + monthTot + '<td class="sr-num sr-strong">' + money(grand) + '</td><td></td></tr></tfoot>'
           + '  </table></div>'
+          + perSaleEditor
         : '')
       + '</section>'
       /* ซ่อนแผง “รายชื่อ AE” — ผูก/แก้ไขที่หน้าจัดการผู้ใช้งานเท่านั้น (ข้อมูลซิงก์จาก Users อยู่แล้ว) */
@@ -1789,7 +1844,7 @@
       var mineN = mySaleIds(scD).length || 1;
       var isMine = (scD.type === 'sale');
       var tg = targetOf(t.code, state.year, state.month);
-      if (isMine) tg = tg / teamSize * mineN;      /* AE → เป้า/คน × (ตัวเอง + ตัวแทน) */
+      if (isMine) tg = mySaleIds(scD).reduce(function (a, id) { return a + targetOfSale(id, state.year, state.month); }, 0);   /* AE → ผลรวมเป้ารายบุคคล (ตัวเอง + ตัวแทน) */
       var pAch = tg ? ts.s4 / tg * 100 : 0;
       var pFc = tg ? ts.forecast / tg * 100 : 0;
       var cnt = isMine ? mineN : teamSize;
@@ -1817,7 +1872,7 @@
         }).forEach(function (r) {
           var list = k.list.filter(function (d) { return d.saleId === r.id; });
           var rs = summarize(list);
-          var tg = base / teamSize;   /* เป้ารายคน = เป้าทีม / จำนวนคนในทีม */
+          var tg = targetOfSale(r.id, state.year, state.month);   /* เป้ารายบุคคล (fallback เฉลี่ยทีมถ้ายังไม่ตั้ง) */
           var pA = tg ? rs.s4 / tg * 100 : 0;
           var pF = tg ? rs.forecast / tg * 100 : 0;
           repOut.push('<div class="sr-trow">'
@@ -2194,8 +2249,7 @@
         return d.saleId === s.id && d.year === state.year && (!state.month || d.month === state.month);
       });
       var sum = summarize(deals);
-      var teamSize = SALES.filter(function (x) { return x.team === s.team; }).length || 1;
-      var tg = targetOf(s.team, state.year, state.month) / teamSize;
+      var tg = targetOfSale(s.id, state.year, state.month);
       var ach = tg ? sum.s4 / tg * 100 : 0;
       return '<button class="sr-salechip" data-sr-sale="' + esc(s.id) + '" title="ดูรายงานรายเดือนของ ' + esc(s.name) + '">'
         + '<span class="sr-schip-av">' + esc(String(s.name).trim().charAt(0)) + '</span>'
@@ -2207,13 +2261,12 @@
 
   function openSaleMonthly(saleId) {
     var s = sale(saleId);
-    var teamSize = SALES.filter(function (x) { return x.team === s.team; }).length || 1;
     var rows = '';
     var tot = { s4: 0, s3: 0, s2: 0, s1: 0, total: 0, target: 0 };
     for (var m = 1; m <= 12; m++) {
       var list = DEALS.filter(function (d) { return d.saleId === saleId && d.year === state.year && d.month === m; });
       var sum = summarize(list);
-      var tg = targetOf(s.team, state.year, m) / teamSize;
+      var tg = targetOfSale(saleId, state.year, m);
       var ach = tg ? sum.s4 / tg * 100 : 0;
       tot.s4 += sum.s4; tot.s3 += sum.s3; tot.s2 += sum.s2; tot.s1 += sum.s1;
       tot.total += sum.totalSale; tot.target += tg;

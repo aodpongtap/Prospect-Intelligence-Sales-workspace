@@ -265,8 +265,8 @@
       return r.targets || [];
     });
   }
-  function saveTargetV2(team, year, month, amount) {
-    return call('saveTarget', { token: token(), team: team, year: year, month: month, amount: amount }).then(function (r) {
+  function saveTargetV2(team, year, month, amount, saleId) {
+    return call('saveTarget', { token: token(), team: team, saleId: saleId || '', year: year, month: month, amount: amount }).then(function (r) {
       if (!r || !r.ok) throw new Error((r && r.error) || 'บันทึกเป้าหมายไม่สำเร็จ');
       return r.targets || [];
     });
