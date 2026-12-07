@@ -1420,6 +1420,18 @@
     const cusType = S.cusType || 'all';
     const cusRs = cusType === 'all' ? rs : rs.filter(d =>
       cusType === 'company' ? isCompanyCustomer(d.customer) : !isCompanyCustomer(d.customer));
+    /* จำนวนลูกค้าแยกตามประเภท (นับจากข้อมูลทั้งเดือน ไม่ใช่กลุ่มที่กำลังกรอง) */
+    const typeCnt = { all: 0, person: 0, company: 0 };
+    (function () {
+      const seen = new Set();
+      rs.forEach(d => {
+        const k = d.customer || '(ไม่ระบุ)';
+        if (seen.has(k)) return;
+        seen.add(k);
+        if (isCompanyCustomer(d.customer)) typeCnt.company++; else typeCnt.person++;
+      });
+      typeCnt.all = typeCnt.person + typeCnt.company;
+    })();
     const cusMap = new Map();
     cusRs.forEach(d => {
       const k = d.customer || '(ไม่ระบุ)';
@@ -1435,9 +1447,9 @@
     const arrow = k => (byUnit ? (k === 'u' ? ' ▼' : '') : (k === 'r' ? ' ▼' : ''));
     let cusTbl = '<div class="cus-ctl"><span>ประเภท</span>' +
       '<div class="seg cus-type">' +
-        '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด</button>' +
-        '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา</button>' +
-        '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท</button>' +
+        '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด (' + typeCnt.all + ')</button>' +
+        '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา (' + typeCnt.person + ')</button>' +
+        '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท (' + typeCnt.company + ')</button>' +
       '</div><span>เรียงตาม</span>' +
       '<div class="seg cus-seg">' +
         '<button data-cus="rev" class="' + (byUnit ? '' : 'on') + '">ยอดขาย</button>' +
