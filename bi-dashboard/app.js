@@ -1076,12 +1076,12 @@
     h += card(4, 'กลุ่มสินค้า · Unit', rankList(byGroup, num, 'group', units), { hint: 'จำนวนเครื่อง' });
     h += card(4, 'พื้นที่ · SO', rankList(byArea, num, 'gbkk', so), { hint: 'จำนวนใบ' });
 
-    h += card(6, 'ความเสี่ยงงานค้าง (Backlog)',
+    h += card(12, 'ความเสี่ยงงานค้าง (Backlog)',
       (old21 ? '<div class="sum-risk-alert">⚠ ค้างเกิน 21 วัน ' + num(old21) + ' ใบ จากทั้งหมด ' + num(openAll.length) + ' ใบ (ทั้งระบบ ไม่จำกัดเดือน)</div>' : '') +
       rankList(BKL.map((k, i) => ({ label: k, value: bkc[i] })), num), { hint: 'ทั้งระบบ · นับจากวันเปิด SO ถึงวันนี้' });
-    h += card(6, 'เทียบเดือนก่อน (Month over Month)', momTbl, { hint: 'เขียว = ดีขึ้น · แดง = แย่ลง' });
-    h += card(12, 'เทียบเดือน · ตามทีม / ตามสินค้า', cmpBlock,
-      { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน' });
+    h += card(12, 'เทียบเดือนก่อน (Month over Month) · ตามทีม / ตามสินค้า',
+      momTbl + '<div class="mom-cmp"></div>' + cmpBlock,
+      { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน · เขียว = ดีขึ้น · แดง = แย่ลง' });
     return h + '</div>';
   }
 

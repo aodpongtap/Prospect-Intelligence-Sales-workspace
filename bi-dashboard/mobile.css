@@ -488,6 +488,9 @@ table.pbi.cmp th { font-size: 11.5px; }
   .bar-in { font-size: 11px; line-height: 14px; }
 }
 
+/* เทียบเดือน: ตัวกั้นระหว่างตาราง MoM กับ ตามทีม/ตามสินค้า (รวมการ์ดเดียว) */
+.mom-cmp { border-top: 1px solid #E4E7EC; margin: 14px 0 4px; }
+
 
 
 
