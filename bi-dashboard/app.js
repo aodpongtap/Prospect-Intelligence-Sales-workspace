@@ -1416,15 +1416,17 @@
     rsPkg.forEach(d => { const k = d.pkg || '(ว่าง)'; pkgMap.set(k, (pkgMap.get(k) || 0) + 1); });
     const byPkg = [...pkgMap.entries()].map(e => ({ label: e[0], value: e[1] }));
 
-    /* ---- ลูกค้า (กรองประเภท: ทั้งหมด/ธรรมดา/บริษัท + เรียงตามยอดขายหรือจำนวนเครื่อง) ---- */
+    /* ---- ลูกค้าทั้งปี (กรองประเภท: ทั้งหมด/บุคคล/บริษัท + เรียงตามยอดขายหรือจำนวนเครื่อง) ---- */
     const cusType = S.cusType || 'all';
-    const cusRs = cusType === 'all' ? rs : rs.filter(d =>
+    const yrKey = String(S.period || '').slice(0, 4);
+    const yrRows = allFiltered().filter(d => !yrKey || String(d.mth || '').slice(0, 4) === yrKey);
+    const cusRs = cusType === 'all' ? yrRows : yrRows.filter(d =>
       cusType === 'company' ? isCompanyCustomer(d.customer) : !isCompanyCustomer(d.customer));
-    /* จำนวนลูกค้าแยกตามประเภท (นับจากข้อมูลทั้งเดือน ไม่ใช่กลุ่มที่กำลังกรอง) */
+    /* จำนวนลูกค้าแยกตามประเภท (นับสะสมทั้งปี) */
     const typeCnt = { all: 0, person: 0, company: 0 };
     (function () {
       const seen = new Set();
-      rs.forEach(d => {
+      yrRows.forEach(d => {
         const k = d.customer || '(ไม่ระบุ)';
         if (seen.has(k)) return;
         seen.add(k);
@@ -1432,24 +1434,10 @@
       });
       typeCnt.all = typeCnt.person + typeCnt.company;
     })();
-    /* จำนวนลูกค้าแยกตามประเภทของทั้งปี (ทุกเดือนในปีที่เลือก) */
-    const yrKey = String(S.period || '').slice(0, 4);
-    const typeCntY = { all: 0, person: 0, company: 0 };
-    (function () {
-      const seen = new Set();
-      allFiltered().forEach(d => {
-        if (yrKey && String(d.mth || '').slice(0, 4) !== yrKey) return;
-        const k = d.customer || '(ไม่ระบุ)';
-        if (seen.has(k)) return;
-        seen.add(k);
-        if (isCompanyCustomer(d.customer)) typeCntY.company++; else typeCntY.person++;
-      });
-      typeCntY.all = typeCntY.person + typeCntY.company;
-    })();
     const cusMap = new Map();
     cusRs.forEach(d => {
       const k = d.customer || '(ไม่ระบุ)';
-      const o = cusMap.get(k) || { u: 0, r: 0, n: 0, t: isCompanyCustomer(d.customer) ? 'บริษัท' : 'ธรรมดา' };
+      const o = cusMap.get(k) || { u: 0, r: 0, n: 0, t: isCompanyCustomer(d.customer) ? 'บริษัท' : 'บุคคล' };
       o.u += d.units || 0; o.r += d.revenue || 0; o.n += 1;
       cusMap.set(k, o);
     });
@@ -1463,9 +1451,9 @@
       '<div class="cus-row">' +
         '<span class="cus-lbl">ประเภทลูกค้า</span>' +
         '<div class="seg cus-type">' +
-          '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด<span class="c-n">' + typeCnt.all + '</span><span class="c-y">ปี ' + typeCntY.all + '</span></button>' +
-          '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา<span class="c-n">' + typeCnt.person + '</span><span class="c-y">ปี ' + typeCntY.person + '</span></button>' +
-          '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท<span class="c-n">' + typeCnt.company + '</span><span class="c-y">ปี ' + typeCntY.company + '</span></button>' +
+          '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด (' + num(typeCnt.all) + ')</button>' +
+          '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">บุคคล (' + num(typeCnt.person) + ')</button>' +
+          '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท (' + num(typeCnt.company) + ')</button>' +
         '</div>' +
       '</div>' +
       '<div class="cus-row">' +
@@ -1490,9 +1478,10 @@
       '<td class="num">' + num(sum(cusRs, 'units')) + '</td>' +
       '<td class="num">' + baht(sum(cusRs, 'revenue')) + '</td><td class="num">' + num(cusRs.length) + '</td></tr></tbody></table></div>' +
       '<div style="padding:6px 9px 2px;font-size:10.5px;color:#98A2B3;line-height:1.45">' +
-      (cusType === 'all' ? 'ลูกค้าทั้งหมด' : (cusType === 'company' ? 'เฉพาะลูกค้าบริษัท' : 'เฉพาะลูกค้าธรรมดา')) +
+      'ทั้งปี ' + (yrKey || 'ทั้งหมด') + ' · ' +
+      (cusType === 'all' ? 'ลูกค้าทั้งหมด' : (cusType === 'company' ? 'เฉพาะบริษัท' : 'เฉพาะบุคคล')) +
       ' · เรียงตาม <b style="color:#475569">' + (byUnit ? 'จำนวนเครื่อง' : 'ยอดขาย') + ' มาก → น้อย</b> · ' +
-      'แสดง ' + cus.length + ' จาก ' + cusMap.size + ' ราย · Total คิดจากกลุ่มที่เลือก</div>';
+      'แสดง ' + cus.length + ' จาก ' + num(cusMap.size) + ' ราย · Total คิดจากกลุ่มที่เลือก</div>';
 
     let h = pgHead('1.Unit / Revenue', rs);
     h += '<div class="g">';
@@ -1521,7 +1510,7 @@
         ], { height: 168, legend: false }) +
       '</div>', { hint: 'จำนวน SO ต่อวัน' });
     h += card(6, 'Top 5 (Team)', hbars(topTeam, baht, { field: 'team', pct: sum(rs, 'revenue'), money: true }), { hint: 'ราคาสุทธิ · % ของทั้งหมด' });
-    h += card(7, 'ลูกค้า (Top 15)', cusTbl, { hint: 'จำนวนหน้าเดือน = เดือนที่เลือก · “ปี” = สะสมทั้งปี' });
+    h += card(7, 'ลูกค้า (Top 15 · ทั้งปี)', cusTbl, { hint: 'นับลูกค้าสะสมทั้งปี ' + (yrKey || '') + ' · เลือก บุคคล / บริษัท ได้' });
     h += card(5, 'หน่วยตามทีม', hbars([...new Map(rsT.map(d => [d.team || '(ไม่ระบุ)', 0])).keys()].map(k => ({
       label: k, value: rsT.filter(d => (d.team || '(ไม่ระบุ)') === k).reduce((a, d) => a + (d.units || 0), 0)
     })).sort((a, b) => b.value - a.value).slice(0, 10), num, { field: 'team', pct: sum(rs, 'units') }), { hint: 'จำนวนเครื่อง · % ของทั้งหมด' });

@@ -327,9 +327,6 @@ body.tab-edit-mode .pbi-tab.active { box-shadow: inset 0 0 0 1.5px #118DFF; }
 .cus-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cus-lbl { min-width: 66px; font-size: 11px; color: #667085; }
 .cus-seg button, .cus-type button { font-size: 11px; padding: 4px 11px; }
-.cus-type button { line-height: 1.3; }
-.cus-type button .c-n { font-weight: 700; margin-left: 4px; }
-.cus-type button .c-y { display: block; font-size: 9.5px; font-weight: 400; opacity: .62; }
 .cus-tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 999px; line-height: 1.5; white-space: nowrap; }
 .cus-tag.co { background: #EEF2FF; color: #4F46E5; }
 .cus-tag.per { background: #F2F4F7; color: #475467; }
