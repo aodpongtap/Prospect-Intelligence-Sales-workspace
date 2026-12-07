@@ -324,7 +324,10 @@ body.tab-edit-mode .pbi-tab.active { box-shadow: inset 0 0 0 1.5px #118DFF; }
   display: flex; align-items: center; gap: 8px;
   padding: 0 2px 8px; font-size: 11px; color: #667085;
 }
-.cus-seg button { font-size: 11px; padding: 3px 10px; }
+.cus-seg button, .cus-type button { font-size: 11px; padding: 3px 10px; }
+.cus-tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 999px; line-height: 1.5; white-space: nowrap; }
+.cus-tag.co { background: #EEF2FF; color: #4F46E5; }
+.cus-tag.per { background: #F2F4F7; color: #475467; }
 @media (max-width: 560px) {
   .cus-ctl { flex-wrap: wrap; }
 }

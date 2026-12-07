@@ -16,7 +16,7 @@
   const COLS = Array.from({ length: 90 }, (_, i) => i);
   const DATE_COLS = [2, 32, 47, 54];
 
-  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev' };
+  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all' };
 
   /* หน้าจริงของรายงาน Power BI (ตามลำดับในตัวนำทางหน้า) — เพิ่ม Summary เป็นหน้าแรก */
   const PBI_PAGES = [
@@ -1354,6 +1354,11 @@
     return h + '</div>';
   }
 
+  /* แยกประเภทลูกค้า: บริษัท/นิติบุคคล vs ลูกค้าธรรมดา (บุคคล) */
+  function isCompanyCustomer(name) {
+    return /บริษัท|จำกัด|บจก|หจก|ห้างหุ้นส่วน|ร้าน|ช้อป|มาร์ท|มาร์เก็ต|โฮม|กรุ๊ป|ฟาร์ม|รีสอร์ท|โรงแรม|คอนโด|วิลเลจ|พลาซ่า|the line|group|shop|store|mart|ltd/i.test(String(name || ''));
+  }
+
   /* ===== 1.Unit / Revenue (ตามหน้า 3 ของรายงานเดิม) ===== */
   function pageUnitRevenue(rs) {
     const sum = (arr, f) => arr.reduce((a, d) => a + (d[f] || 0), 0);
@@ -1411,11 +1416,14 @@
     rsPkg.forEach(d => { const k = d.pkg || '(ว่าง)'; pkgMap.set(k, (pkgMap.get(k) || 0) + 1); });
     const byPkg = [...pkgMap.entries()].map(e => ({ label: e[0], value: e[1] }));
 
-    /* ---- ลูกค้า (เลือกได้ว่าจะเรียงตามยอดขายหรือจำนวนเครื่อง) ---- */
+    /* ---- ลูกค้า (กรองประเภท: ทั้งหมด/ธรรมดา/บริษัท + เรียงตามยอดขายหรือจำนวนเครื่อง) ---- */
+    const cusType = S.cusType || 'all';
+    const cusRs = cusType === 'all' ? rs : rs.filter(d =>
+      cusType === 'company' ? isCompanyCustomer(d.customer) : !isCompanyCustomer(d.customer));
     const cusMap = new Map();
-    rs.forEach(d => {
+    cusRs.forEach(d => {
       const k = d.customer || '(ไม่ระบุ)';
-      const o = cusMap.get(k) || { u: 0, r: 0, n: 0 };
+      const o = cusMap.get(k) || { u: 0, r: 0, n: 0, t: isCompanyCustomer(d.customer) ? 'บริษัท' : 'ธรรมดา' };
       o.u += d.units || 0; o.r += d.revenue || 0; o.n += 1;
       cusMap.set(k, o);
     });
@@ -1425,25 +1433,33 @@
       : (b[1].r - a[1].r || b[1].u - a[1].u));
     const cus = cusAll.slice(0, 15);
     const arrow = k => (byUnit ? (k === 'u' ? ' ▼' : '') : (k === 'r' ? ' ▼' : ''));
-    let cusTbl = '<div class="cus-ctl"><span>เรียงตาม</span>' +
+    let cusTbl = '<div class="cus-ctl"><span>ประเภท</span>' +
+      '<div class="seg cus-type">' +
+        '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด</button>' +
+        '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา</button>' +
+        '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท</button>' +
+      '</div><span>เรียงตาม</span>' +
       '<div class="seg cus-seg">' +
         '<button data-cus="rev" class="' + (byUnit ? '' : 'on') + '">ยอดขาย</button>' +
         '<button data-cus="unit" class="' + (byUnit ? 'on' : '') + '">จำนวนเครื่อง</button>' +
       '</div></div>' +
-      '<div class="tbl"><table class="pbi"><thead><tr><th>ชื่อลูกค้า</th>' +
+      '<div class="tbl"><table class="pbi"><thead><tr><th>ชื่อลูกค้า</th><th>ประเภท</th>' +
       '<th class="num">Unit' + arrow('u') + '</th>' +
       '<th class="num">Revenue' + arrow('r') + '</th><th class="num">SO</th></tr></thead><tbody>';
     cus.forEach(e => {
       cusTbl += '<tr><td>' + esc(String(e[0]).slice(0, 34)) + '</td>' +
+        '<td><span class="cus-tag ' + (e[1].t === 'บริษัท' ? 'co' : 'per') + '">' + e[1].t + '</span></td>' +
         '<td class="num"><b>' + num(e[1].u) + '</b></td>' +
         '<td class="num">' + baht(e[1].r) + '</td>' +
         '<td class="num">' + num(e[1].n) + '</td></tr>';
     });
-    cusTbl += '<tr class="grand"><td>Total</td><td class="num">' + num(sum(rs, 'units')) + '</td>' +
-      '<td class="num">' + baht(sum(rs, 'revenue')) + '</td><td class="num">' + num(rs.length) + '</td></tr></tbody></table></div>' +
+    cusTbl += '<tr class="grand"><td>Total</td><td></td>' +
+      '<td class="num">' + num(sum(cusRs, 'units')) + '</td>' +
+      '<td class="num">' + baht(sum(cusRs, 'revenue')) + '</td><td class="num">' + num(cusRs.length) + '</td></tr></tbody></table></div>' +
       '<div style="padding:6px 9px 2px;font-size:10.5px;color:#98A2B3;line-height:1.45">' +
-      'เรียงตาม <b style="color:#475569">' + (byUnit ? 'จำนวนเครื่อง' : 'ยอดขาย') + ' มาก → น้อย</b> · ' +
-      'แสดง ' + cus.length + ' จาก ' + cusMap.size + ' ราย · ยอด Total คิดจากลูกค้าทั้งหมด</div>';
+      (cusType === 'all' ? 'ลูกค้าทั้งหมด' : (cusType === 'company' ? 'เฉพาะลูกค้าบริษัท' : 'เฉพาะลูกค้าธรรมดา')) +
+      ' · เรียงตาม <b style="color:#475569">' + (byUnit ? 'จำนวนเครื่อง' : 'ยอดขาย') + ' มาก → น้อย</b> · ' +
+      'แสดง ' + cus.length + ' จาก ' + cusMap.size + ' ราย · Total คิดจากกลุ่มที่เลือก</div>';
 
     let h = pgHead('1.Unit / Revenue', rs);
     h += '<div class="g">';
@@ -1472,7 +1488,7 @@
         ], { height: 168, legend: false }) +
       '</div>', { hint: 'จำนวน SO ต่อวัน' });
     h += card(6, 'Top 5 (Team)', hbars(topTeam, baht, { field: 'team', pct: sum(rs, 'revenue'), money: true }), { hint: 'ราคาสุทธิ · % ของทั้งหมด' });
-    h += card(7, 'ลูกค้า (Top 15)', cusTbl, { hint: 'เลือกได้ว่าจะเรียงตามยอดขายหรือจำนวนเครื่อง' });
+    h += card(7, 'ลูกค้า (Top 15)', cusTbl, { hint: 'เลือกประเภทลูกค้า (ทั้งหมด / ธรรมดา / บริษัท) + เรียงตามยอดขายหรือจำนวนเครื่อง' });
     h += card(5, 'หน่วยตามทีม', hbars([...new Map(rsT.map(d => [d.team || '(ไม่ระบุ)', 0])).keys()].map(k => ({
       label: k, value: rsT.filter(d => (d.team || '(ไม่ระบุ)') === k).reduce((a, d) => a + (d.units || 0), 0)
     })).sort((a, b) => b.value - a.value).slice(0, 10), num, { field: 'team', pct: sum(rs, 'units') }), { hint: 'จำนวนเครื่อง · % ของทั้งหมด' });
@@ -2365,6 +2381,14 @@
         render();
         const nb = $('monBoard');
         if (nb) nb.scrollTop = sy;
+      };
+    });
+    /* ลูกค้า: เลือกประเภท (ทั้งหมด / ธรรมดา / บริษัท) */
+    document.querySelectorAll('.cus-type button').forEach(b => {
+      b.onclick = () => {
+        const v = b.getAttribute('data-cutype') || 'all';
+        if (S.cusType === v) return;
+        S.cusType = v; S.keepScroll = true; render();
       };
     });
     /* ลูกค้า: สลับการเรียง */
