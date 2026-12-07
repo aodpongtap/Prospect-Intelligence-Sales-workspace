@@ -35,30 +35,39 @@ var SEED_PASSWORD = 'Tsr@2026';          // รหัสเริ่มต้น
 var SESSION_PROP = 'SESSIONS';
 var SESSION_TTL_MS = 12 * 3600 * 1000;
 
-/* ---------------- BI Dashboard: ข้อมูลกลางบน Google Drive ---------------- */
-/* ไฟล์ JSON ที่เป็นข้อมูลกลาง (ทุกคนดึงจากไฟล์นี้) — วาง/อัปเดตได้จากหน้า BI */
-var BI_DATA_FILE_NAME = 'BI_Snapshot.json';
+/* ---------------- BI Dashboard: ข้อมูลกลางใน Google Sheet ----------------
+   ใช้สิทธิ์ "spreadsheets" ที่ระบบมีอยู่แล้ว (ไม่ต้องขอสิทธิ์ Drive เพิ่ม) */
+var BI_DATA_SHEET_NAME = 'BI Snapshot';
+var BI_CHUNK = 50000;   /* ขนาดชิ้นข้อความต่อ 1 cell (จำกัด cell 50,000 ตัวอักษร) */
 
-function findBiFile_() {
-  var it = DriveApp.searchFiles("title = '" + BI_DATA_FILE_NAME + "' and trashed = false");
-  var best = null;
-  while (it.hasNext()) {
-    var f = it.next();
-    if (!best || f.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = f;
+function biSheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('BI_SHEET_ID');
+  var ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create(BI_DATA_SHEET_NAME);
+    props.setProperty('BI_SHEET_ID', ss.getId());
   }
-  return best;
+  return ss;
+}
+
+function readBiJson_() {
+  var ss = biSheet_();
+  var sh = ss.getSheetByName('Data');
+  if (!sh) return null;
+  var last = sh.getLastRow();
+  if (!last) return null;
+  var vals = sh.getRange(1, 1, last, 1).getValues();
+  var s = '';
+  for (var i = 0; i < vals.length; i++) s += String(vals[i][0] || '');
+  return s || null;
 }
 
 /* GET: ส่งข้อมูลกลาง (JSON) กลับ — รองรับทั้ง fetch และ JSONP (callback) */
 function biData_(cb) {
-  var file = findBiFile_();
-  var body;
-  if (!file) {
-    body = JSON.stringify({ ok: false, error: 'ยังไม่มีไฟล์ข้อมูลกลางใน Drive (' + BI_DATA_FILE_NAME + ')' });
-  } else {
-    try { body = file.getBlob().getDataAsString('UTF-8'); }
-    catch (err) { body = JSON.stringify({ ok: false, error: 'อ่านไฟล์ไม่สำเร็จ: ' + String(err) }); }
-  }
+  var json = readBiJson_();
+  var body = json || JSON.stringify({ ok: false, error: 'ยังไม่มีข้อมูลกลาง (ยังไม่มีใครกด “อัปเดตกลาง”)' });
   if (cb) {
     return ContentService.createTextOutput(cb + '(' + body + ');')
       .setMimeType(ContentService.MimeType.JAVASCRIPT);
@@ -66,23 +75,20 @@ function biData_(cb) {
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* POST: บันทึกข้อมูลกลางขึ้น Drive (เรียกจากหน้า BI ตอนกด “อัปเดตกลาง”) */
+/* POST: บันทึกข้อมูลกลางลง Sheet (เรียกจากหน้า BI ตอนกด “อัปเดตกลาง”) */
 function biUpload_(p) {
   var json = String(p.json || '');
   if (!json) return { ok: false, error: 'ไม่มีข้อมูลที่จะอัปโหลด' };
   try { JSON.parse(json); } catch (e) { return { ok: false, error: 'JSON ไม่ถูกต้อง: ' + String(e && e.message || e) }; }
   if (json.length > 30 * 1024 * 1024) return { ok: false, error: 'ข้อมูลใหญ่เกิน 30MB' };
-  var file = findBiFile_();
-  var at = new Date().toISOString();
-  if (file) { file.setContent(json); }
-  else { DriveApp.createFile(BI_DATA_FILE_NAME, json, MimeType.JSON); }
-  return { ok: true, at: at, bytes: json.length };
-}
-
-/* ฟังก์ชันสาธารณะ (ไม่มี _) ให้รันครั้งเดียวใน editor เพื่อขอสิทธิ์ Drive */
-function authorizeDrive() {
-  var f = findBiFile_();
-  return f ? ('สิทธิ์ Drive เรียบร้อย · พบไฟล์: ' + f.getName()) : 'สิทธิ์ Drive เรียบร้อย · ยังไม่มีไฟล์ ' + BI_DATA_FILE_NAME;
+  var rows = [];
+  for (var i = 0; i < json.length; i += BI_CHUNK) rows.push([json.substring(i, i + BI_CHUNK)]);
+  var ss = biSheet_();
+  var sh = ss.getSheetByName('Data');
+  if (!sh) sh = ss.insertSheet('Data');
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, 1).setValues(rows);
+  return { ok: true, at: new Date().toISOString(), bytes: json.length, chunks: rows.length };
 }
 
 /* ---------------- routing ---------------- */

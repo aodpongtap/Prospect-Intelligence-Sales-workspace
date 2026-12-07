@@ -18,8 +18,8 @@
 
   const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null };
 
-  /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deployment @102) */
-  const BI_API = 'https://script.google.com/macros/s/AKfycbx2w9JXe2t9l5ZeANJDMSZJTZUNdVGtsjPv2z3NiyK9PPkFi3qVm-3Jtoc3s2-3hcv-/exec';
+  /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deployment @107 · Google Sheet) */
+  const BI_API = 'https://script.google.com/macros/s/AKfycbwm4k4i1UD7mZSV2Werf5cLPveCe2q9hzRwLFRAE4q_Qx0kNHCA5skeWmn3BGpSpGrd/exec';
 
   /* หน้าจริงของรายงาน Power BI (ตามลำดับในตัวนำทางหน้า) — เพิ่ม Summary เป็นหน้าแรก */
   const PBI_PAGES = [
