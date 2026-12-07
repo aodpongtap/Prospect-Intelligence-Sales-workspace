@@ -156,7 +156,7 @@ const ser = d => {
 };
 const stamp = (path.basename(XLSX).match(/(\d{14})/) || [])[1] || '';
 const payload = {
-  ver: 9,
+  ver: 10,
   meta: { file: path.basename(XLSX), rows: data.length, at: new Date().toISOString(), stamp: stamp },
   data: clean.map(ser)
 };
