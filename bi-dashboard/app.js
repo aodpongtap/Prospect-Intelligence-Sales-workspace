@@ -16,7 +16,7 @@
   const COLS = Array.from({ length: 90 }, (_, i) => i);
   const DATE_COLS = [2, 32, 47, 54];
 
-  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all' };
+  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null };
 
   /* หน้าจริงของรายงาน Power BI (ตามลำดับในตัวนำทางหน้า) — เพิ่ม Summary เป็นหน้าแรก */
   const PBI_PAGES = [
@@ -1416,10 +1416,12 @@
     rsPkg.forEach(d => { const k = d.pkg || '(ว่าง)'; pkgMap.set(k, (pkgMap.get(k) || 0) + 1); });
     const byPkg = [...pkgMap.entries()].map(e => ({ label: e[0], value: e[1] }));
 
-    /* ---- ลูกค้าทั้งปี (กรองประเภท: ทั้งหมด/บุคคล/บริษัท + เรียงตามยอดขายหรือจำนวนเครื่อง) ---- */
+    /* ---- ลูกค้าทั้งปี (เลือกปี + กรองประเภท: ทั้งหมด/บุคคล/บริษัท + เรียงตาม) ---- */
     const cusType = S.cusType || 'all';
-    const yrKey = String(S.period || '').slice(0, 4);
-    const yrRows = allFiltered().filter(d => !yrKey || String(d.mth || '').slice(0, 4) === yrKey);
+    const years = [...new Set(periods().map(p => String(p).slice(0, 4)))].sort();
+    const curYear = String(S.period || '').slice(0, 4);
+    const cusYear = S.cusYear || curYear || years[years.length - 1] || '';
+    const yrRows = allFiltered().filter(d => !cusYear || String(d.mth || '').slice(0, 4) === cusYear);
     const cusRs = cusType === 'all' ? yrRows : yrRows.filter(d =>
       cusType === 'company' ? isCompanyCustomer(d.customer) : !isCompanyCustomer(d.customer));
     /* จำนวนลูกค้าแยกตามประเภท (นับสะสมทั้งปี) */
@@ -1457,6 +1459,10 @@
         '</div>' +
       '</div>' +
       '<div class="cus-row">' +
+        '<span class="cus-lbl">ปี</span>' +
+        '<select id="cusYearSel" class="pbi-select">' +
+          years.map(y => '<option value="' + y + '"' + (y === cusYear ? ' selected' : '') + '>' + y + '</option>').join('') +
+        '</select>' +
         '<span class="cus-lbl">เรียงตาม</span>' +
         '<div class="seg cus-seg">' +
           '<button data-cus="rev" class="' + (byUnit ? '' : 'on') + '">ยอดขาย</button>' +
@@ -1478,7 +1484,7 @@
       '<td class="num">' + num(sum(cusRs, 'units')) + '</td>' +
       '<td class="num">' + baht(sum(cusRs, 'revenue')) + '</td><td class="num">' + num(cusRs.length) + '</td></tr></tbody></table></div>' +
       '<div style="padding:6px 9px 2px;font-size:10.5px;color:#98A2B3;line-height:1.45">' +
-      'ทั้งปี ' + (yrKey || 'ทั้งหมด') + ' · ' +
+      'ทั้งปี ' + (cusYear || 'ทั้งหมด') + ' · ' +
       (cusType === 'all' ? 'ลูกค้าทั้งหมด' : (cusType === 'company' ? 'เฉพาะบริษัท' : 'เฉพาะบุคคล')) +
       ' · เรียงตาม <b style="color:#475569">' + (byUnit ? 'จำนวนเครื่อง' : 'ยอดขาย') + ' มาก → น้อย</b> · ' +
       'แสดง ' + cus.length + ' จาก ' + num(cusMap.size) + ' ราย · Total คิดจากกลุ่มที่เลือก</div>';
@@ -1510,7 +1516,7 @@
         ], { height: 168, legend: false }) +
       '</div>', { hint: 'จำนวน SO ต่อวัน' });
     h += card(6, 'Top 5 (Team)', hbars(topTeam, baht, { field: 'team', pct: sum(rs, 'revenue'), money: true }), { hint: 'ราคาสุทธิ · % ของทั้งหมด' });
-    h += card(7, 'ลูกค้า (Top 15 · ทั้งปี)', cusTbl, { hint: 'นับลูกค้าสะสมทั้งปี ' + (yrKey || '') + ' · เลือก บุคคล / บริษัท ได้' });
+    h += card(7, 'ลูกค้า (Top 15 · ทั้งปี)', cusTbl, { hint: 'เลือกปี + เลือก บุคคล / บริษัท' });
     h += card(5, 'หน่วยตามทีม', hbars([...new Map(rsT.map(d => [d.team || '(ไม่ระบุ)', 0])).keys()].map(k => ({
       label: k, value: rsT.filter(d => (d.team || '(ไม่ระบุ)') === k).reduce((a, d) => a + (d.units || 0), 0)
     })).sort((a, b) => b.value - a.value).slice(0, 10), num, { field: 'team', pct: sum(rs, 'units') }), { hint: 'จำนวนเครื่อง · % ของทั้งหมด' });
@@ -2405,6 +2411,9 @@
         if (nb) nb.scrollTop = sy;
       };
     });
+    /* ลูกค้า: เลือกปี */
+    const cy = $('cusYearSel');
+    if (cy) cy.onchange = () => { S.cusYear = cy.value; S.keepScroll = true; render(); };
     /* ลูกค้า: เลือกประเภท (ทั้งหมด / ธรรมดา / บริษัท) */
     document.querySelectorAll('.cus-type button').forEach(b => {
       b.onclick = () => {
