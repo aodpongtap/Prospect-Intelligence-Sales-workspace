@@ -1432,6 +1432,20 @@
       });
       typeCnt.all = typeCnt.person + typeCnt.company;
     })();
+    /* จำนวนลูกค้าแยกตามประเภทของทั้งปี (ทุกเดือนในปีที่เลือก) */
+    const yrKey = String(S.period || '').slice(0, 4);
+    const typeCntY = { all: 0, person: 0, company: 0 };
+    (function () {
+      const seen = new Set();
+      allFiltered().forEach(d => {
+        if (yrKey && String(d.mth || '').slice(0, 4) !== yrKey) return;
+        const k = d.customer || '(ไม่ระบุ)';
+        if (seen.has(k)) return;
+        seen.add(k);
+        if (isCompanyCustomer(d.customer)) typeCntY.company++; else typeCntY.person++;
+      });
+      typeCntY.all = typeCntY.person + typeCntY.company;
+    })();
     const cusMap = new Map();
     cusRs.forEach(d => {
       const k = d.customer || '(ไม่ระบุ)';
@@ -1445,16 +1459,23 @@
       : (b[1].r - a[1].r || b[1].u - a[1].u));
     const cus = cusAll.slice(0, 15);
     const arrow = k => (byUnit ? (k === 'u' ? ' ▼' : '') : (k === 'r' ? ' ▼' : ''));
-    let cusTbl = '<div class="cus-ctl"><span>ประเภท</span>' +
-      '<div class="seg cus-type">' +
-        '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด (' + typeCnt.all + ')</button>' +
-        '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา (' + typeCnt.person + ')</button>' +
-        '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท (' + typeCnt.company + ')</button>' +
-      '</div><span>เรียงตาม</span>' +
-      '<div class="seg cus-seg">' +
-        '<button data-cus="rev" class="' + (byUnit ? '' : 'on') + '">ยอดขาย</button>' +
-        '<button data-cus="unit" class="' + (byUnit ? 'on' : '') + '">จำนวนเครื่อง</button>' +
-      '</div></div>' +
+    let cusTbl = '<div class="cus-bar">' +
+      '<div class="cus-row">' +
+        '<span class="cus-lbl">ประเภทลูกค้า</span>' +
+        '<div class="seg cus-type">' +
+          '<button data-cutype="all" class="' + (cusType === 'all' ? 'on' : '') + '">ทั้งหมด<span class="c-n">' + typeCnt.all + '</span><span class="c-y">ปี ' + typeCntY.all + '</span></button>' +
+          '<button data-cutype="person" class="' + (cusType === 'person' ? 'on' : '') + '">ลูกค้าธรรมดา<span class="c-n">' + typeCnt.person + '</span><span class="c-y">ปี ' + typeCntY.person + '</span></button>' +
+          '<button data-cutype="company" class="' + (cusType === 'company' ? 'on' : '') + '">บริษัท<span class="c-n">' + typeCnt.company + '</span><span class="c-y">ปี ' + typeCntY.company + '</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="cus-row">' +
+        '<span class="cus-lbl">เรียงตาม</span>' +
+        '<div class="seg cus-seg">' +
+          '<button data-cus="rev" class="' + (byUnit ? '' : 'on') + '">ยอดขาย</button>' +
+          '<button data-cus="unit" class="' + (byUnit ? 'on' : '') + '">จำนวนเครื่อง</button>' +
+        '</div>' +
+      '</div>' +
+      '</div>' +
       '<div class="tbl"><table class="pbi"><thead><tr><th>ชื่อลูกค้า</th><th>ประเภท</th>' +
       '<th class="num">Unit' + arrow('u') + '</th>' +
       '<th class="num">Revenue' + arrow('r') + '</th><th class="num">SO</th></tr></thead><tbody>';
@@ -1500,7 +1521,7 @@
         ], { height: 168, legend: false }) +
       '</div>', { hint: 'จำนวน SO ต่อวัน' });
     h += card(6, 'Top 5 (Team)', hbars(topTeam, baht, { field: 'team', pct: sum(rs, 'revenue'), money: true }), { hint: 'ราคาสุทธิ · % ของทั้งหมด' });
-    h += card(7, 'ลูกค้า (Top 15)', cusTbl, { hint: 'เลือกประเภทลูกค้า (ทั้งหมด / ธรรมดา / บริษัท) + เรียงตามยอดขายหรือจำนวนเครื่อง' });
+    h += card(7, 'ลูกค้า (Top 15)', cusTbl, { hint: 'จำนวนหน้าเดือน = เดือนที่เลือก · “ปี” = สะสมทั้งปี' });
     h += card(5, 'หน่วยตามทีม', hbars([...new Map(rsT.map(d => [d.team || '(ไม่ระบุ)', 0])).keys()].map(k => ({
       label: k, value: rsT.filter(d => (d.team || '(ไม่ระบุ)') === k).reduce((a, d) => a + (d.units || 0), 0)
     })).sort((a, b) => b.value - a.value).slice(0, 10), num, { field: 'team', pct: sum(rs, 'units') }), { hint: 'จำนวนเครื่อง · % ของทั้งหมด' });
