@@ -18,8 +18,8 @@
 
   const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null };
 
-  /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deploy เดียวกับเว็บแอปหลัก) */
-  const BI_API = 'https://script.google.com/macros/s/AKfycbwHKKd0IlCKNylIjK2LilDkeisbIbqaqiIkmuodlp3ZgWortsO9HLY4jNjCjMmAphW-/exec';
+  /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deployment @102) */
+  const BI_API = 'https://script.google.com/macros/s/AKfycbx2w9JXe2t9l5ZeANJDMSZJTZUNdVGtsjPv2z3NiyK9PPkFi3qVm-3Jtoc3s2-3hcv-/exec';
 
   /* หน้าจริงของรายงาน Power BI (ตามลำดับในตัวนำทางหน้า) — เพิ่ม Summary เป็นหน้าแรก */
   const PBI_PAGES = [
@@ -2886,14 +2886,6 @@
       if (f) handleFile(f);
     });
     $('btnExport').onclick = exportCsv;
-    const sv = $('btnSaveView');
-    if (sv) {
-      sv.onclick = saveView;
-      const v = readView();
-      if (v) { sv.classList.add('has-save'); sv.title = 'บันทึกไว้เมื่อ ' + new Date(v.at || Date.now()).toLocaleString('th-TH'); }
-    }
-    const sc = $('btnSaveClear');
-    if (sc) sc.onclick = clearView;
     const sy = $('btnSyncData');
     if (sy) sy.onclick = async () => {
       if (BI_API && BI_API.indexOf('REPLACE') < 0) {
