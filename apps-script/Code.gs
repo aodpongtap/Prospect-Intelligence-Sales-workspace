@@ -35,6 +35,50 @@ var SEED_PASSWORD = 'Tsr@2026';          // รหัสเริ่มต้น
 var SESSION_PROP = 'SESSIONS';
 var SESSION_TTL_MS = 12 * 3600 * 1000;
 
+/* ---------------- BI Dashboard: ข้อมูลกลางบน Google Drive ---------------- */
+/* ไฟล์ JSON ที่เป็นข้อมูลกลาง (ทุกคนดึงจากไฟล์นี้) — วาง/อัปเดตได้จากหน้า BI */
+var BI_DATA_FILE_NAME = 'BI_Snapshot.json';
+
+function findBiFile_() {
+  var it = DriveApp.searchFiles("title = '" + BI_DATA_FILE_NAME + "' and trashed = false");
+  var best = null;
+  while (it.hasNext()) {
+    var f = it.next();
+    if (!best || f.getLastUpdated().getTime() > best.getLastUpdated().getTime()) best = f;
+  }
+  return best;
+}
+
+/* GET: ส่งข้อมูลกลาง (JSON) กลับ — รองรับทั้ง fetch และ JSONP (callback) */
+function biData_(cb) {
+  var file = findBiFile_();
+  var body;
+  if (!file) {
+    body = JSON.stringify({ ok: false, error: 'ยังไม่มีไฟล์ข้อมูลกลางใน Drive (' + BI_DATA_FILE_NAME + ')' });
+  } else {
+    try { body = file.getBlob().getDataAsString('UTF-8'); }
+    catch (err) { body = JSON.stringify({ ok: false, error: 'อ่านไฟล์ไม่สำเร็จ: ' + String(err) }); }
+  }
+  if (cb) {
+    return ContentService.createTextOutput(cb + '(' + body + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
+}
+
+/* POST: บันทึกข้อมูลกลางขึ้น Drive (เรียกจากหน้า BI ตอนกด “อัปเดตกลาง”) */
+function biUpload_(p) {
+  var json = String(p.json || '');
+  if (!json) return { ok: false, error: 'ไม่มีข้อมูลที่จะอัปโหลด' };
+  try { JSON.parse(json); } catch (e) { return { ok: false, error: 'JSON ไม่ถูกต้อง: ' + String(e && e.message || e) }; }
+  if (json.length > 30 * 1024 * 1024) return { ok: false, error: 'ข้อมูลใหญ่เกิน 30MB' };
+  var file = findBiFile_();
+  var at = new Date().toISOString();
+  if (file) { file.setContent(json); }
+  else { DriveApp.createFile(BI_DATA_FILE_NAME, json, MimeType.JSON); }
+  return { ok: true, at: at, bytes: json.length };
+}
+
 /* ---------------- routing ---------------- */
 
 function doGet(e) {
@@ -96,6 +140,8 @@ function apiResponse_(p) {
     else if (action === 'deals') out = getDeals(p.token);
     else if (action === 'addDeal') out = addDeal(p.token, p.name, p.customer, p.value, p.stage, p.probability, p.close, p.nextAction, p.status);
     else if (action === 'deleteDeal') out = deleteDeal(p.token, p.id);
+    else if (action === 'biData') return biData_(cb);
+    else if (action === 'biUpload') out = biUpload_(p);
     else out = { ok: false, error: 'unknown action: ' + action };
   } catch (err) {
     out = { ok: false, error: (err && err.message) ? String(err.message) : String(err) };

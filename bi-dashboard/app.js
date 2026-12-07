@@ -18,6 +18,9 @@
 
   const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null };
 
+  /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deploy เดียวกับเว็บแอปหลัก) */
+  const BI_API = 'https://script.google.com/macros/s/AKfycbwHKKd0IlCKNylIjK2LilDkeisbIbqaqiIkmuodlp3ZgWortsO9HLY4jNjCjMmAphW-/exec';
+
   /* หน้าจริงของรายงาน Power BI (ตามลำดับในตัวนำทางหน้า) — เพิ่ม Summary เป็นหน้าแรก */
   const PBI_PAGES = [
     'Summary',
@@ -185,6 +188,69 @@
     t.classList.remove('hidden');
     clearTimeout(viewToast._t);
     viewToast._t = setTimeout(() => t.classList.add('hidden'), 3200);
+  }
+
+  /* ---------- ข้อมูลกลางบน Google Drive (ผ่าน Apps Script) ---------- */
+  function jsonp(url, cbName, timeout) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script');
+      const done = fn => { clearTimeout(t); delete window[cbName]; if (s.parentNode) s.parentNode.removeChild(s); fn(); };
+      const t = setTimeout(() => done(() => rej(new Error('timeout'))), timeout || 45000);
+      window[cbName] = data => done(() => res(data));
+      s.onerror = () => done(() => rej(new Error('network')));
+      s.src = url;
+      document.head.appendChild(s);
+    });
+  }
+
+  function applyExternalSnapshot(snap) {
+    if (!snap || !Array.isArray(snap.data) || !snap.data.length) return false;
+    const clean = snap.data.filter(d => !isTestCustomer(d && d.customer));
+    S.data = fixTeams(clean.map(des));
+    S.meta = Object.assign({}, snap.meta || {}, { snapshot: true, filteredTest: snap.data.length - clean.length });
+    const ps = periods();
+    S.period = ps.length ? ps[ps.length - 1] : null;
+    applyView();
+    cacheSave();
+    syncHeader(); render(); fit();
+    return true;
+  }
+
+  async function syncFromDrive() {
+    if (!BI_API || BI_API.indexOf('REPLACE') >= 0) return false;
+    const cb = '__biSync' + Date.now();
+    try {
+      const snap = await jsonp(BI_API + '?api=1&action=biData&callback=' + cb, cb, 45000);
+      if (!snap || !snap.data) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+      const ok = applyExternalSnapshot(snap);
+      viewToast(ok ? ('อัปเดตข้อมูลกลางแล้ว · ' + num(S.data.length) + ' แถว') : 'ไม่พบข้อมูลใหม่');
+      return ok;
+    } catch (e) {
+      viewToast('โหลดข้อมูลกลางไม่สำเร็จ · ใช้ข้อมูลเดิม');
+      return false;
+    }
+  }
+
+  async function uploadToDrive() {
+    if (!S.data || !S.data.length) { viewToast('ยังไม่มีข้อมูลให้อัปโหลด (Import ก่อน)'); return false; }
+    if (!BI_API || BI_API.indexOf('REPLACE') >= 0) { viewToast('ยังไม่ได้ตั้งค่า Apps Script URL (แก้ BI_API ใน app.js)'); return false; }
+    const payload = { ver: SCHEMA_VER, meta: S.meta || {}, data: S.data.map(ser) };
+    const json = JSON.stringify(payload);
+    viewToast('กำลังอัปโหลดข้อมูลขึ้น Google Drive…');
+    try {
+      const res = await fetch(BI_API, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ api: '1', action: 'biUpload', json: json })
+      });
+      const out = await res.json();
+      if (out && out.ok) { viewToast('อัปโหลดขึ้น Drive แล้ว (' + num(out.bytes || json.length) + ' ไบต์) · ผู้อื่นกด “ข้อมูลล่าสุด” จะเห็น'); return true; }
+      viewToast('อัปโหลดไม่สำเร็จ: ' + (out && out.error ? out.error : ''));
+      return false;
+    } catch (e) {
+      viewToast('อัปโหลดไม่สำเร็จ (เครือข่าย/URL ยังไม่ถูกต้อง)');
+      return false;
+    }
   }
 
   /* ---------- ขอบเขตข้อมูล: กลุ่ม "หยอดเหรียญ" ทั้งหมด + ตู้กดสินค้า Vending ---------- */
@@ -2829,10 +2895,16 @@
     const sc = $('btnSaveClear');
     if (sc) sc.onclick = clearView;
     const sy = $('btnSyncData');
-    if (sy) sy.onclick = () => {
+    if (sy) sy.onclick = async () => {
+      if (BI_API && BI_API.indexOf('REPLACE') < 0) {
+        const ok = await syncFromDrive();
+        if (ok) return;               /* ได้ข้อมูลใหม่แล้ว ไม่ต้อง reload */
+      }
       try { localStorage.setItem('bi.useShared', '1'); } catch (e) {}
       location.reload();
     };
+    const ud = $('btnUploadDrive');
+    if (ud) ud.onclick = () => { uploadToDrive(); };
     render(); fit();
 
     // โหลดชุดข้อมูล: ใช้ "ข้อมูลกลาง" (snapshot บนเว็บ) ถ้าใหม่กว่าหรือเท่ากับแคชในเครื่อง
