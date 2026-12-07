@@ -79,6 +79,12 @@ function biUpload_(p) {
   return { ok: true, at: at, bytes: json.length };
 }
 
+/* ฟังก์ชันสาธารณะ (ไม่มี _) ให้รันครั้งเดียวใน editor เพื่อขอสิทธิ์ Drive */
+function authorizeDrive() {
+  var f = findBiFile_();
+  return f ? ('สิทธิ์ Drive เรียบร้อย · พบไฟล์: ' + f.getName()) : 'สิทธิ์ Drive เรียบร้อย · ยังไม่มีไฟล์ ' + BI_DATA_FILE_NAME;
+}
+
 /* ---------------- routing ---------------- */
 
 function doGet(e) {
