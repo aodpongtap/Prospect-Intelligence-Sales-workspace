@@ -760,7 +760,7 @@
         return '<i class="tr-dot' + (isEnd ? ' end' : '') + '" title="' + tip + '" style="left:' + dx + '%;top:' + dy + '%;background:' + s.color + '"></i>';
       }).join('');
       h += '<div class="tr-row">' +
-        '<span class="tr-name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>' +
+        '<span class="tr-head"><i class="tr-sw" style="background:' + s.color + '"></i><span class="tr-name" title="' + esc(s.name) + '">' + esc(s.name) + '</span></span>' +
         '<span class="tr-spark">' +
           '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
             (area ? '<polygon points="' + area + '" fill="' + s.color + '1f"></polygon>' : '') +
@@ -770,8 +770,8 @@
           dots +
         '</span>' +
         '<span class="tr-nums">' +
-          '<b>' + revFmt(latestRev) + ' · Unit ' + num(latestUnit) + '</b>' +
-          '<span>' + esc(lastLabel) + ' · รวม Rev ' + revFmt(totalRev) + ' · Unit ' + num(totalUnit) + '</span>' +
+          '<b>' + revFmt(latestRev) + '</b>' +
+          '<span>' + esc(lastLabel) + ' · Unit ' + num(latestUnit) + ' · รวม ' + revFmt(totalRev) + '</span>' +
         '</span>' +
       '</div>';
     });
