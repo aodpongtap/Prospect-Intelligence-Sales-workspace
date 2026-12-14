@@ -733,6 +733,51 @@
     return h;
   }
 
+  /* แถว Sparkline: กลุ่มสินค้า × เดือน — เส้น Revenue · tooltip แสดงทั้ง Revenue และ Unit */
+  function sparkTrend(series, labels) {
+    if (!series || !series.length) return empty();
+    const n = labels.length || 1;
+    const lastLabel = labels[n - 1] || '';
+    const revFmt = v => (v >= 1e6 ? (v / 1e6).toFixed(2) + ' ลบ.' : baht(v));
+    let h = '<div class="tr-list">';
+    series.forEach(s => {
+      const revs = s.rev || [];
+      const units = s.unit || [];
+      const maxV = Math.max.apply(null, revs.concat([0])) || 1;
+      const totalRev = revs.reduce((a, b) => a + b, 0);
+      const totalUnit = units.reduce((a, b) => a + b, 0);
+      const latestRev = revs.length ? revs[revs.length - 1] : 0;
+      const latestUnit = units.length ? units[units.length - 1] : 0;
+      const pts = revs.map((v, i) =>
+        ((i + 0.5) / n * 100).toFixed(2) + ',' + (100 - (v / maxV * 100)).toFixed(2)).join(' ');
+      const lastX = ((revs.length - 0.5) / n * 100).toFixed(2);
+      const area = pts ? '0,100 ' + pts + ' ' + lastX + ',100' : '';
+      const dots = revs.map((v, i) => {
+        const dx = ((i + 0.5) / n * 100).toFixed(2);
+        const dy = (100 - (v / maxV * 100)).toFixed(2);
+        const isEnd = i === revs.length - 1;
+        const tip = esc((labels[i] || '') + ' · Rev ' + revFmt(v) + ' · Unit ' + num(units[i] || 0));
+        return '<i class="tr-dot' + (isEnd ? ' end' : '') + '" title="' + tip + '" style="left:' + dx + '%;top:' + dy + '%;background:' + s.color + '"></i>';
+      }).join('');
+      h += '<div class="tr-row">' +
+        '<span class="tr-name" title="' + esc(s.name) + '">' + esc(s.name) + '</span>' +
+        '<span class="tr-spark">' +
+          '<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+            (area ? '<polygon points="' + area + '" fill="' + s.color + '1f"></polygon>' : '') +
+            '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="2" ' +
+              'vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"></polyline>' +
+          '</svg>' +
+          dots +
+        '</span>' +
+        '<span class="tr-nums">' +
+          '<b>' + revFmt(latestRev) + ' · Unit ' + num(latestUnit) + '</b>' +
+          '<span>' + esc(lastLabel) + ' · รวม Rev ' + revFmt(totalRev) + ' · Unit ' + num(totalUnit) + '</span>' +
+        '</span>' +
+      '</div>';
+    });
+    return h + '</div>';
+  }
+
   /* การ์ดสรุป 3 ค่า (Revenue / Unit / SO) */
   function kpiTriple(span, title, rev, units, so, color) {
     return '<section class="card s' + span + ' kpi3" style="--k:' + color + '">' +
@@ -1142,9 +1187,28 @@
     h += card(4, 'กลุ่มสินค้า · Unit', rankList(byGroup, num, 'group', units), { hint: 'จำนวนเครื่อง' });
     h += card(4, 'พื้นที่ · SO', rankList(byArea, num, 'gbkk', so), { hint: 'จำนวนใบ' });
 
-    h += card(12, 'ความเสี่ยงงานค้าง (Backlog)',
-      (old21 ? '<div class="sum-risk-alert">⚠ ค้างเกิน 21 วัน ' + num(old21) + ' ใบ จากทั้งหมด ' + num(openAll.length) + ' ใบ (ทั้งระบบ ไม่จำกัดเดือน)</div>' : '') +
-      rankList(BKL.map((k, i) => ({ label: k, value: bkc[i] })), num), { hint: 'ทั้งระบบ · นับจากวันเปิด SO ถึงวันนี้' });
+    /* ===== Trend รายเดือน · แต่ละกลุ่มสินค้า (Product) ===== */
+    const trAll = allFiltered();
+    const trMonths = periods().slice(-12);                 /* 12 เดือนล่าสุด */
+    const trMk = k => Number(String(k).replace('-', ''));
+    const trLabel = k => { const y = +String(k).slice(0, 4), m = +String(k).slice(5, 7); return TH_M[m - 1] + ' ' + String(y + 543).slice(2); };
+    const trRowsOf = (g, k) => trAll.filter(d => (d.group || '(ไม่ระบุ)') === g && String(d.mth) === String(trMk(k)));
+    const trRevOf = (g, k) => trRowsOf(g, k).filter(three).reduce((a, d) => a + (d.revenue || 0), 0);
+    const trUnitOf = (g, k) => trRowsOf(g, k).filter(three).reduce((a, d) => a + (d.units || 0), 0);
+    const trTot = g => trMonths.reduce((a, k) => a + trRevOf(g, k), 0);
+    const trGroups = [...new Set(trAll.map(d => d.group || '(ไม่ระบุ)'))]
+      .filter(g => trTot(g) > 0)
+      .sort((a, b) => trTot(b) - trTot(a));
+    const trSeries = trGroups.map((g, i) => ({
+      name: g, color: PALETTE[i % PALETTE.length],
+      rev: trMonths.map(k => trRevOf(g, k)),
+      unit: trMonths.map(k => trUnitOf(g, k))
+    }));
+    const prodTrendHtml = (trSeries.length && trMonths.length
+      ? sparkTrend(trSeries, trMonths.map(trLabel))
+      : empty('ยังไม่มีข้อมูล'));
+    h += card(12, 'Trend รายเดือน · กลุ่มสินค้า (Product)', prodTrendHtml,
+      { hint: '12 เดือนล่าสุด · เฉพาะสถานะ Done + Pending + Cancel · เส้น = Revenue · ชี้จุดดูทั้ง Revenue และ Unit' });
     h += card(12, 'เทียบเดือนก่อน (Month over Month) · ตามทีม / ตามสินค้า',
       momTbl + '<div class="mom-cmp"></div>' + cmpBlock,
       { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน · เขียว = ดีขึ้น · แดง = แย่ลง' });
