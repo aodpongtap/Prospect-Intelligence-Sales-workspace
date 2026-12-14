@@ -16,7 +16,7 @@
   const COLS = Array.from({ length: 90 }, (_, i) => i);
   const DATE_COLS = [2, 32, 47, 54];
 
-  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null };
+  const S = { raw: null, data: null, meta: null, page: 'summary', period: null, q: '', pageIdx: 0, xf: {}, filter: { team: new Set(), channel: new Set(), group: new Set() }, momMth: null, momMth2: null, momN: 1, keepScroll: false, cusSort: 'rev', cusType: 'all', cusYear: null, trM: null };
 
   /* URL ของ Google Apps Script ที่ serve ข้อมูลกลาง (deployment @107 · Google Sheet) */
   const BI_API = 'https://script.google.com/macros/s/AKfycbwm4k4i1UD7mZSV2Werf5cLPveCe2q9hzRwLFRAE4q_Qx0kNHCA5skeWmn3BGpSpGrd/exec';
@@ -1189,7 +1189,10 @@
 
     /* ===== Trend รายเดือน · แต่ละกลุ่มสินค้า (Product) ===== */
     const trAll = allFiltered();
-    const trMonths = periods().slice(-12);                 /* 12 เดือนล่าสุด */
+    const trAllMths = periods();
+    const trAnchor = (S.trM && trAllMths.indexOf(S.trM) >= 0) ? S.trM : (trAllMths.length ? trAllMths[trAllMths.length - 1] : '');
+    const trAnchorIdx = trAnchor ? trAllMths.indexOf(trAnchor) : -1;
+    const trMonths = trAnchorIdx >= 0 ? trAllMths.slice(Math.max(0, trAnchorIdx - 11), trAnchorIdx + 1) : [];
     const trMk = k => Number(String(k).replace('-', ''));
     const trLabel = k => { const y = +String(k).slice(0, 4), m = +String(k).slice(5, 7); return TH_M[m - 1] + ' ' + String(y + 543).slice(2); };
     const trRowsOf = (g, k) => trAll.filter(d => (d.group || '(ไม่ระบุ)') === g && String(d.mth) === String(trMk(k)));
@@ -1204,11 +1207,36 @@
       rev: trMonths.map(k => trRevOf(g, k)),
       unit: trMonths.map(k => trUnitOf(g, k))
     }));
-    const prodTrendHtml = (trSeries.length && trMonths.length
-      ? sparkTrend(trSeries, trMonths.map(trLabel))
-      : empty('ยังไม่มีข้อมูล'));
+    const trRevFmt = v => (v >= 1e6 ? (v / 1e6).toFixed(2) + ' ลบ.' : baht(v));
+    const trLabels = trMonths.map(trLabel);
+    /* Summary ทั้งปีของแต่ละ Product — อยู่ท้ายเส้น sparkline */
+    const trSumHtml = trSeries.length ? '<div class="tr-sum"><div class="tr-sum-h">Summary ทั้งปี · แต่ละ Product</div>' +
+      '<div class="tbl"><table class="pbi"><thead><tr>' +
+      '<th class="rowhead">กลุ่มสินค้า</th><th class="num">Revenue ทั้งปี</th><th class="num">Unit ทั้งปี</th>' +
+      '<th class="num">เฉลี่ย Rev/เดือน</th><th class="num">เดือนสูงสุด</th></tr></thead><tbody>' +
+      trSeries.map(s => {
+        const totalRev = s.rev.reduce((a, b) => a + b, 0);
+        const totalUnit = s.unit.reduce((a, b) => a + b, 0);
+        const avgRev = s.rev.length ? totalRev / s.rev.length : 0;
+        const peakIdx = s.rev.reduce((mi, v, idx) => (v > s.rev[mi] ? idx : mi), 0);
+        return '<tr><td class="rowhead"><i class="tr-sw" style="background:' + s.color + '"></i>' + esc(s.name) + '</td>' +
+          '<td class="num">' + trRevFmt(totalRev) + '</td>' +
+          '<td class="num">' + num(totalUnit) + '</td>' +
+          '<td class="num">' + trRevFmt(avgRev) + '</td>' +
+          '<td class="num">' + esc(trLabels[peakIdx] || '') + ' · ' + trRevFmt(s.rev[peakIdx] || 0) + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div></div>' : '';
+    const prodTrendHtml = '<div class="tr-ctl">' +
+      '<label>เดือน</label>' +
+      '<select id="trMonthSel" class="pbi-select">' +
+        trAllMths.slice().reverse().map(k => '<option value="' + k + '"' + (k === trAnchor ? ' selected' : '') + '>' + esc(trLabel(k)) + '</option>').join('') +
+      '</select>' +
+      '<span class="mom-note">แสดง 12 เดือนย้อนหลังถึงเดือนที่เลือก</span></div>' +
+      (trSeries.length && trMonths.length
+        ? sparkTrend(trSeries, trLabels) + trSumHtml
+        : empty('ยังไม่มีข้อมูล'));
     h += card(12, 'Trend รายเดือน · กลุ่มสินค้า (Product)', prodTrendHtml,
-      { hint: '12 เดือนล่าสุด · เฉพาะสถานะ Done + Pending + Cancel · เส้น = Revenue · ชี้จุดดูทั้ง Revenue และ Unit' });
+      { hint: 'เลือกเดือนได้ · เส้น = Revenue · ชี้จุดดูทั้ง Revenue และ Unit · ตารางท้าย = Summary ทั้งปี' });
     h += card(12, 'เทียบเดือนก่อน (Month over Month) · ตามทีม / ตามสินค้า',
       momTbl + '<div class="mom-cmp"></div>' + cmpBlock,
       { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน · เขียว = ดีขึ้น · แดง = แย่ลง' });
@@ -2560,6 +2588,9 @@
         S.cusSort = v; S.keepScroll = true; render();
       };
     });
+    /* Summary: Trend กลุ่มสินค้า — เลือกเดือนอ้างอิง */
+    const trSel = $('trMonthSel');
+    if (trSel) trSel.onchange = () => { S.trM = trSel.value; S.keepScroll = true; render(); };
     /* ล้างรายการ “ตามแล้ว” ของเดือนนี้ */
     const ackClr = $('monAckClear');
     if (ackClr) ackClr.onclick = () => {
