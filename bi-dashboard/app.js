@@ -1081,19 +1081,15 @@
         num(fcSo) + ' ใบ / ' + baht(fcRev) + '</small>' +
       '</div></section>';
 
-    /* ---- INSIGHTS ---- */
+    /* ---- INSIGHTS (อ่านเร็วสำหรับผู้บริหาร) ---- */
     const insights = [
       { c: (dRev == null || dRev >= 0) ? '#059669' : '#E11D48',
-        t: 'รายได้ ' + (dRev == null ? '–' : Math.abs(dRev) < 1 ? 'ทรงตัว' : (dRev > 0 ? 'โต ' : 'ลด ') + Math.abs(dRev).toFixed(0) + '%'),
-        s: baht(rev) + ' เทียบ ' + baht(pTRev) + ' (' + prevMthTh + ' ถึงวันที่ ' + elapsed + ')' },
+        t: 'รายได้ ' + baht(rev),
+        s: (dRev == null ? '–' : Math.abs(dRev) < 1 ? 'ทรงตัว · ' + prevMthTh : (dRev > 0 ? '▲ +' : '▼ −') + Math.abs(dRev).toFixed(0) + '% · ' + prevMthTh) },
       { c: '#4F46E5', t: 'คาดปิดเดือน ' + num(fcSo) + ' ใบ · ' + baht(fcRev),
-        s: 'เหลือ ' + left + ' วัน · อีก +' + num(Math.max(fcSo - so, 0)) + ' ใบ (run-rate ' + (so / elapsed).toFixed(1) + ' ใบ/วัน)' },
-      { c: '#F59E0B', t: 'อัตราปิดงาน ' + (closeRate * 100).toFixed(0) + '%',
-        s: 'ปิดจริง ' + num(nD) + ' จาก ' + num(nD + nP) + ' ใบที่ปิดได้ · ยังค้าง ' + num(nP) + ' ใบ' },
-      { c: '#E11D48', t: 'ยกเลิก ' + num(nC) + ' ใบ (' + (so ? (nC / so * 100).toFixed(0) : 0) + '% ของ SO)',
-        s: 'เดือนก่อน ' + num(pTC) + ' ใบ — ' + (pTC > nC ? 'ดีขึ้น ' + (pTC - nC) + ' ใบ' : pTC < nC ? 'แย่ลง ' + (nC - pTC) + ' ใบ' : 'เท่าเดิม') },
-      { c: '#0EA5E9', t: 'Backlog ค้าง ' + num(openAll.length) + ' ใบ (ทั้งระบบ)',
-        s: 'ค้างเกิน 21 วัน ' + num(old21) + ' ใบ (' + (openAll.length ? (old21 / openAll.length * 100).toFixed(0) : 0) + '% ของ backlog) · ไม่จำกัดเดือน' }
+        s: 'run-rate ' + (so / elapsed).toFixed(1) + ' ใบ/วัน · เหลือ ' + left + ' วัน' },
+      { c: '#0EA5E9', t: 'Backlog ' + num(openAll.length) + ' ใบ',
+        s: 'ค้างเกิน 21 วัน ' + num(old21) + ' ใบ (' + (openAll.length ? (old21 / openAll.length * 100).toFixed(0) : 0) + '%) · ทั้งระบบ' }
     ];
 
     /* ===== เทียบเดือนแบบรายงานเดิม (ภาพ Excel): สรุป SO/Rev/Unit + แยกทีม + แยกสินค้า ===== */
@@ -1264,8 +1260,13 @@
     h += card(12, 'Trend รายเดือน · กลุ่มสินค้า (Product)', prodTrendHtml,
       { hint: 'เลือกเดือน + เทียบเดือนได้ · เส้น = Revenue · ชี้จุดดูทั้ง Revenue และ Unit · ตารางท้าย = Summary ทั้งปี' });
     h += card(12, 'เทียบเดือนก่อน (Month over Month) · ตามทีม / ตามสินค้า',
-      momTbl + '<div class="mom-cmp"></div>' + cmpBlock,
-      { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน · เขียว = ดีขึ้น · แดง = แย่ลง' });
+      '<details class="fold mom-fold"><summary>' +
+        '<span class="mom-fold-sum">SO <b>' + num(curMtd.length) + '</b> vs ' + num(prevMtd.length) +
+        ' · Rev <b>' + revFmt(curR) + '</b> vs ' + revFmt(prevR) +
+        ' · Unit <b>' + num(curU) + '</b> vs ' + num(prevU) + '</span>' +
+        '<span class="mom-fold-hint">กดเพื่อเปิดตารางเทียบ</span>' +
+      '</summary>' + momTbl + '<div class="mom-cmp"></div>' + cmpBlock + '</details>',
+      { hint: 'นับถึงวันที่ ' + elapsed + ' ของทั้งสองเดือน · เขียว = ดีขึ้น · แดง = แย่ลง · พับ/กางได้' });
     return h + '</div>';
   }
 
