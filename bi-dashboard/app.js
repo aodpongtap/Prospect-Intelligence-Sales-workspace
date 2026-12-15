@@ -3068,6 +3068,22 @@
          (แก้ “กดอัปเดตกลางแล้ว Link อื่นไม่เห็นข้อมูลใหม่”) */
       syncFromDrive(true);
     });
+
+    /* ★ รีเฟรชข้อมูลกลางสำหรับ “หน้าที่เปิดค้างอยู่” ไม่ต้อง reload:
+       - เมื่อสลับกลับมาที่แท็บ (visibilitychange / focus)
+       - ทุก 5 นาที (เฉพาะตอนแท็บมองเห็น)
+       จำกัดไม่ให้ดึงถี่เกิน 60 วินาที และ syncFromDrive(true) จะอัปเดตเฉพาะ
+       เมื่อข้อมูลกลางใหม่กว่าเครื่องนี้เท่านั้น */
+    let lastAutoSync = 0;
+    function autoResync() {
+      const now = Date.now();
+      if (now - lastAutoSync < 60000) return;
+      lastAutoSync = now;
+      syncFromDrive(true);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) autoResync(); });
+    window.addEventListener('focus', autoResync);
+    setInterval(() => { if (!document.hidden) autoResync(); }, 5 * 60 * 1000);
   }
 
   /* ---------- snapshot ที่ฝังมากับเว็บ (อ่านอย่างเดียว) ---------- */
