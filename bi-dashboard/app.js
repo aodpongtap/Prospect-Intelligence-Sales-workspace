@@ -216,17 +216,31 @@
     return true;
   }
 
-  async function syncFromDrive() {
+  /* แปลง stamp (เช่น 20261207160724) เป็นตัวเลขสำหรับเทียบว่าใหม่กว่าหรือเท่ากัน */
+  const stampNum = v => { const n = Number(String(v == null ? '' : v).replace(/\D/g, '')); return isFinite(n) ? n : 0; };
+
+  async function syncFromDrive(auto) {
     if (!BI_API || BI_API.indexOf('REPLACE') >= 0) return false;
     const cb = '__biSync' + Date.now();
     try {
       const snap = await jsonp(BI_API + '?api=1&action=biData&callback=' + cb, cb, 45000);
-      if (!snap || !snap.data) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+      if (!snap || !Array.isArray(snap.data) || !snap.data.length) throw new Error('รูปแบบข้อมูลไม่ถูกต้อง');
+      if (auto && S.data) {
+        /* โหมดอัตโนมัติ (เปิดหน้า): อัปเดตเฉพาะเมื่อข้อมูลกลางใหม่กว่าเครื่องนี้
+           เพื่อไม่ทับข้อมูลที่ Import ใหม่กว่าในเครื่อง */
+        const cStamp = stampNum(snap.meta && snap.meta.stamp);
+        const lStamp = stampNum(S.meta && S.meta.stamp);
+        if (lStamp && cStamp <= lStamp) return false;
+      }
       const ok = applyExternalSnapshot(snap);
-      viewToast(ok ? ('อัปเดตข้อมูลกลางแล้ว · ' + num(S.data.length) + ' แถว') : 'ไม่พบข้อมูลใหม่');
+      if (auto) {
+        if (ok) viewToast('ข้อมูลกลางอัปเดตเป็นเวอร์ชันล่าสุดแล้ว · ' + num(S.data.length) + ' แถว');
+      } else {
+        viewToast(ok ? ('อัปเดตข้อมูลกลางแล้ว · ' + num(S.data.length) + ' แถว') : 'ไม่พบข้อมูลใหม่');
+      }
       return ok;
     } catch (e) {
-      viewToast('โหลดข้อมูลกลางไม่สำเร็จ · ใช้ข้อมูลเดิม');
+      if (!auto) viewToast('โหลดข้อมูลกลางไม่สำเร็จ · ใช้ข้อมูลเดิม');
       return false;
     }
   }
@@ -3024,7 +3038,6 @@
 
     // โหลดชุดข้อมูล: ใช้ "ข้อมูลกลาง" (snapshot บนเว็บ) ถ้าใหม่กว่าหรือเท่ากับแคชในเครื่อง
     // แคชจะชนะเฉพาะกรณีผู้ใช้ Import ไฟล์ที่ใหม่กว่าเท่านั้น
-    const stampNum = v => { const n = Number(String(v == null ? '' : v).replace(/\D/g, '')); return isFinite(n) ? n : 0; };
     const useShared = () => { try { return localStorage.getItem('bi.useShared') === '1'; } catch (e) { return false; } };
     const clearShared = () => { try { localStorage.removeItem('bi.useShared'); } catch (e) {} };
 
@@ -3050,6 +3063,10 @@
         if (snap) return applySnapshot(snap);
         waitSnapshot(24);        /* เน็ตช้า: รอต่ออีก ~17 วินาที */
       });
+    }).then(() => {
+      /* ★ ดึงข้อมูลกลางอัตโนมัติเมื่อเปิดหน้า — อัปเดตเฉพาะเมื่อกลางใหม่กว่า
+         (แก้ “กดอัปเดตกลางแล้ว Link อื่นไม่เห็นข้อมูลใหม่”) */
+      syncFromDrive(true);
     });
   }
 
