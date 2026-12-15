@@ -2813,6 +2813,12 @@
       cacheSave();
       bar.style.width = '100%';
       st.textContent = '✅ เสร็จแล้ว · ' + num(data.length) + ' รายการ (' + Math.round((Date.now() - t0) / 1000) + ' วินาที)';
+      /* ★ อัปโหลดขึ้นข้อมูลกลางอัตโนมัติหลัง Import — คนอื่น/ลิงก์อื่นเห็นชุดเดียวกัน
+         โดยไม่ต้องกดปุ่ม “อัปเดตกลาง” เอง (แก้: import แล้วมือถือ/ลิงก์อื่นไม่เปลี่ยน) */
+      if (BI_API && BI_API.indexOf('REPLACE') < 0) {
+        st.textContent = '✅ เสร็จแล้ว · กำลังอัปโหลดขึ้นข้อมูลกลาง…';
+        uploadToDrive();
+      }
       setTimeout(() => { const t = $('importToast'); if (t) t.classList.add('hidden'); }, 3000);
     } catch (e) {
       pr.classList.remove('on');
