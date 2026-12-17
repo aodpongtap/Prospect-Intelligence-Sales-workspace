@@ -74,10 +74,26 @@ function writeBiToStorage_(json) {
   try { return sbStoragePut_(SB_BI_BUCKET, SB_BI_OBJECT, json); } catch (e) { return false; }
 }
 
+/* เทียบ stamp ของ JSON snapshot — คืนตัวเลขสำหรับเลือกอันที่ใหม่กว่า */
+function biStamp_(json) {
+  try {
+    var m = String(json || '').match(/"stamp":"([^"]*)"/);
+    return m ? Number(String(m[1]).replace(/\D/g, '')) : 0;
+  } catch (e) { return 0; }
+}
+
 /* GET: ส่งข้อมูลกลาง (JSON) กลับ — รองรับทั้ง fetch และ JSONP (callback)
-   อ่านจาก Supabase Storage ก่อน · ถ้าไม่มี/ล้มเหลว fallback ไป Google Sheet */
+   อ่านทั้ง Supabase Storage และ Google Sheet แล้วเลือกอันที่ใหม่กว่า
+   (กันกรณี upload ไปลงแค่ที่ใดที่หนึ่งแล้วข้อมูลเก่ามาบังข้อมูลใหม่) */
 function biData_(cb) {
-  var json = readBiFromStorage_() || readBiJson_();
+  var supabaseJson = readBiFromStorage_();
+  var sheetJson = readBiJson_();
+  var json = null;
+  if (supabaseJson && sheetJson) {
+    json = biStamp_(supabaseJson) >= biStamp_(sheetJson) ? supabaseJson : sheetJson;
+  } else {
+    json = supabaseJson || sheetJson;
+  }
   var body = json || JSON.stringify({ ok: false, error: 'ยังไม่มีข้อมูลกลาง (ยังไม่มีใครกด “อัปเดตกลาง”)' });
   if (cb) {
     return ContentService.createTextOutput(cb + '(' + body + ');')
@@ -86,13 +102,36 @@ function biData_(cb) {
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
+/* ---------------- BI upload log (วินิจฉัยปัญหาการอัปเดต) ---------------- */
+function biUploadLog_(entry) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var arr = [];
+    try { arr = JSON.parse(props.getProperty('BI_UPLOAD_LOG') || '[]'); } catch (e) { arr = []; }
+    arr.push(entry);
+    if (arr.length > 30) arr = arr.slice(-30);
+    props.setProperty('BI_UPLOAD_LOG', JSON.stringify(arr));
+  } catch (e) {}
+}
+
+function biUploadLogs_(cb) {
+  var props = PropertiesService.getScriptProperties();
+  var s = props.getProperty('BI_UPLOAD_LOG') || '[]';
+  if (cb) return ContentService.createTextOutput(cb + '(' + s + ');').setMimeType(ContentService.MimeType.JAVASCRIPT);
+  return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.JSON);
+}
+
 /* POST: บันทึกข้อมูลกลาง (Supabase Storage หลัก + Google Sheet backup)
    เรียกจากหน้า BI ตอนกด “อัปเดตกลาง” */
 function biUpload_(p) {
   var json = String(p.json || '');
-  if (!json) return { ok: false, error: 'ไม่มีข้อมูลที่จะอัปโหลด' };
-  try { JSON.parse(json); } catch (e) { return { ok: false, error: 'JSON ไม่ถูกต้อง: ' + String(e && e.message || e) }; }
-  if (json.length > 30 * 1024 * 1024) return { ok: false, error: 'ข้อมูลใหญ่เกิน 30MB' };
+  if (!json) { biUploadLog_({ at: new Date().toISOString(), step: 'no-json' }); return { ok: false, error: 'ไม่มีข้อมูลที่จะอัปโหลด' }; }
+  try { JSON.parse(json); } catch (e) { biUploadLog_({ at: new Date().toISOString(), step: 'bad-json', err: String(e && e.message || e) }); return { ok: false, error: 'JSON ไม่ถูกต้อง: ' + String(e && e.message || e) }; }
+  if (json.length > 30 * 1024 * 1024) { biUploadLog_({ at: new Date().toISOString(), step: 'too-big', len: json.length }); return { ok: false, error: 'ข้อมูลใหญ่เกิน 30MB' }; }
+
+  /* stamp ของชุดข้อมูลที่อัปโหลด (ใช้เช็กว่าอัปโหลดข้อมูลวันไหน) */
+  var upStamp = '';
+  try { var mm = json.match(/"stamp":"([^"]*)"/); upStamp = mm ? mm[1] : ''; } catch (e) {}
 
   /* 1) Supabase Storage (หลัก) */
   var sbOk = writeBiToStorage_(json);
@@ -109,6 +148,8 @@ function biUpload_(p) {
     sh.getRange(1, 1, rows.length, 1).setValues(rows);
     sheetOk = true;
   } catch (e) { sheetOk = false; }
+
+  biUploadLog_({ at: new Date().toISOString(), step: 'done', bytes: json.length, stamp: upStamp, sbOk: sbOk, sheetOk: sheetOk });
 
   if (sbOk || sheetOk) {
     return { ok: true, at: new Date().toISOString(), bytes: json.length, storage: sbOk ? 'supabase' : 'sheet' };
@@ -183,6 +224,7 @@ function apiResponse_(p) {
     else if (action === 'deleteDeal') out = deleteDeal(p.token, p.id);
     else if (action === 'biData') return biData_(cb);
     else if (action === 'biUpload') out = biUpload_(p);
+    else if (action === 'biUploadLogs') return biUploadLogs_(cb);
     else out = { ok: false, error: 'unknown action: ' + action };
   } catch (err) {
     out = { ok: false, error: (err && err.message) ? String(err.message) : String(err) };
