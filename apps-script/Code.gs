@@ -64,9 +64,20 @@ function readBiJson_() {
   return s || null;
 }
 
-/* GET: ส่งข้อมูลกลาง (JSON) กลับ — รองรับทั้ง fetch และ JSONP (callback) */
+/* อ่าน snapshot จาก Supabase Storage — null ถ้าไม่มี/ใช้ไม่ได้ */
+function readBiFromStorage_() {
+  try { return sbStorageGet_(SB_BI_BUCKET, SB_BI_OBJECT); } catch (e) { return null; }
+}
+
+/* เขียน snapshot ลง Supabase Storage — คืน true สำเร็จ */
+function writeBiToStorage_(json) {
+  try { return sbStoragePut_(SB_BI_BUCKET, SB_BI_OBJECT, json); } catch (e) { return false; }
+}
+
+/* GET: ส่งข้อมูลกลาง (JSON) กลับ — รองรับทั้ง fetch และ JSONP (callback)
+   อ่านจาก Supabase Storage ก่อน · ถ้าไม่มี/ล้มเหลว fallback ไป Google Sheet */
 function biData_(cb) {
-  var json = readBiJson_();
+  var json = readBiFromStorage_() || readBiJson_();
   var body = json || JSON.stringify({ ok: false, error: 'ยังไม่มีข้อมูลกลาง (ยังไม่มีใครกด “อัปเดตกลาง”)' });
   if (cb) {
     return ContentService.createTextOutput(cb + '(' + body + ');')
@@ -75,20 +86,34 @@ function biData_(cb) {
   return ContentService.createTextOutput(body).setMimeType(ContentService.MimeType.JSON);
 }
 
-/* POST: บันทึกข้อมูลกลางลง Sheet (เรียกจากหน้า BI ตอนกด “อัปเดตกลาง”) */
+/* POST: บันทึกข้อมูลกลาง (Supabase Storage หลัก + Google Sheet backup)
+   เรียกจากหน้า BI ตอนกด “อัปเดตกลาง” */
 function biUpload_(p) {
   var json = String(p.json || '');
   if (!json) return { ok: false, error: 'ไม่มีข้อมูลที่จะอัปโหลด' };
   try { JSON.parse(json); } catch (e) { return { ok: false, error: 'JSON ไม่ถูกต้อง: ' + String(e && e.message || e) }; }
   if (json.length > 30 * 1024 * 1024) return { ok: false, error: 'ข้อมูลใหญ่เกิน 30MB' };
-  var rows = [];
-  for (var i = 0; i < json.length; i += BI_CHUNK) rows.push([json.substring(i, i + BI_CHUNK)]);
-  var ss = biSheet_();
-  var sh = ss.getSheetByName('Data');
-  if (!sh) sh = ss.insertSheet('Data');
-  sh.clearContents();
-  sh.getRange(1, 1, rows.length, 1).setValues(rows);
-  return { ok: true, at: new Date().toISOString(), bytes: json.length, chunks: rows.length };
+
+  /* 1) Supabase Storage (หลัก) */
+  var sbOk = writeBiToStorage_(json);
+
+  /* 2) Google Sheet (backup) */
+  var sheetOk = false;
+  try {
+    var rows = [];
+    for (var i = 0; i < json.length; i += BI_CHUNK) rows.push([json.substring(i, i + BI_CHUNK)]);
+    var ss = biSheet_();
+    var sh = ss.getSheetByName('Data');
+    if (!sh) sh = ss.insertSheet('Data');
+    sh.clearContents();
+    sh.getRange(1, 1, rows.length, 1).setValues(rows);
+    sheetOk = true;
+  } catch (e) { sheetOk = false; }
+
+  if (sbOk || sheetOk) {
+    return { ok: true, at: new Date().toISOString(), bytes: json.length, storage: sbOk ? 'supabase' : 'sheet' };
+  }
+  return { ok: false, error: 'บันทึกข้อมูลกลางไม่สำเร็จ (Supabase และ Sheet ไม่พร้อม)' };
 }
 
 /* ---------------- routing ---------------- */
@@ -148,6 +173,10 @@ function apiResponse_(p) {
     else if (action === 'whoami') out = whoAmI_(p.token);
     else if (action === 'installBackup') out = installBackupApi_(p.token);
     else if (action === 'backupInfo') out = backupInfoApi_(p.token);
+    else if (action === 'sbStatus') out = sbStatusApi_(p.token);
+    else if (action === 'sbMigrate') out = sbMigrateApi_(p.token);
+    else if (action === 'sbStatusPublic') out = sbStatus_();
+    else if (action === 'sbMigratePublic') out = migrateAllToSupabase_();
     else if (action === 'gemini') out = generateGemini_(p.token, p.prompt);
     else if (action === 'deals') out = getDeals(p.token);
     else if (action === 'addDeal') out = addDeal(p.token, p.name, p.customer, p.value, p.stage, p.probability, p.close, p.nextAction, p.status);
@@ -324,6 +353,14 @@ function getSheet_() {
 }
 
 function readRows_() {
+  if (sbReadEnabled_()) {
+    var sbRows = sbReadUsers_();
+    if (sbRows && sbRows.length) return sbRows;
+  }
+  return readRowsFromSheet_();
+}
+
+function readRowsFromSheet_() {
   var sh = getSheet_();
   var last = sh.getLastRow();
   if (last < 2) return [];
@@ -653,7 +690,9 @@ function login(email, password) {
 
   if (hash_(password, String(v[5])) !== String(v[4])) return { ok: false, error: 'รหัสผ่านไม่ถูกต้อง' };
 
-  sh.getRange(row, 8).setValue(new Date().toISOString());
+  var nowLogin = new Date().toISOString();
+  sh.getRange(row, 8).setValue(nowLogin);
+  sbMirrorRow_('users', { email: e, lastLogin: nowLogin });
   var token = Utilities.getUuid().replace(/-/g, '');
   var saleId = String(sh.getRange(row, 10).getValue() || '').trim().toUpperCase();
   var team = String(sh.getRange(row, 11).getValue() || '').trim().toUpperCase();
@@ -834,6 +873,7 @@ function addUser(token, email, name, level, parent, saleId, team, extra) {
   sh0.appendRow([e, String(name || ''), lv, 'active', hash_(pw, salt), salt, new Date().toISOString(), '', p, sid, tm,
     '', '', '', '', '', '', '']);
   writeEmpFields_(sh0, sh0.getLastRow(), ex);
+  sbMirrorUser_(e);
 
   return { ok: true, email: e, password: pw, users: visibleUsers_(session_(token)).map(publicUser_) };
 }
@@ -852,6 +892,7 @@ function resetPassword(token, email) {
   var sh = getSheet_();
   sh.getRange(row, 5).setValue(hash_(pw, salt));
   sh.getRange(row, 6).setValue(salt);
+  sbMirrorUser_(e);
 
   return { ok: true, email: e, password: pw };
 }
@@ -929,6 +970,7 @@ function updateUser(token, email, level, status, parent, saleId, name, team, ext
   }
   var ex2 = parseExtra_(extra);
   if (ex2) writeEmpFields_(sh, row, ex2);
+  sbMirrorUser_(e);
   return { ok: true, users: visibleUsers_(s).map(publicUser_) };
 }
 
@@ -944,6 +986,7 @@ function deleteUser(token, email) {
   var row = findRow_(e);
   if (!row) throw new Error('ไม่พบผู้ใช้นี้');
   getSheet_().deleteRow(row);
+  sbMirrorDelete_('users', 'email', e);
   return { ok: true, users: visibleUsers_(s).map(publicUser_) };
 }
 
